@@ -1,8 +1,8 @@
 import { CrudError, getDatabaseError } from "@/database/crud"
-import { createDatabaseRateLimitStore } from "@/lib/rate-limit/database-store"
+import { createDatabaseRateLimitStore } from "@/models/rate-limit"
 
 import { appUrl, isProduction, rateLimitEnabled } from "@/utils/environment"
-import type { ApiEnv } from "@/utils/interface"
+import type { Binding } from "@/modules/utils/interface"
 import { configureHono } from "@gorth-com/principle/configs/hono"
 import { ZodError } from "@gorth-com/structure/cores/zod"
 import { Hono } from "hono"
@@ -14,7 +14,7 @@ import { every } from "hono/combine"
 
 import { after } from "next/server"
 import { rawEnqueueBackgroundJob } from "@/services/background"
-const background: MiddlewareHandler<ApiEnv> = async (context, next) => {
+const background: MiddlewareHandler<Binding> = async (context, next) => {
   await next()
   if (
     context.res.ok &&
@@ -61,11 +61,11 @@ configureHono(policies, {
   compress: false,
   etag: false,
 })
-const noStore: MiddlewareHandler<ApiEnv> = async (context, next) => {
+const noStore: MiddlewareHandler<Binding> = async (context, next) => {
   await next()
   context.header("Cache-Control", "no-store")
 }
-export const http: MiddlewareHandler<ApiEnv> = every(
+export const http: MiddlewareHandler<Binding> = every(
   background,
   ...policies.routes.map((route) => route.handler),
   noStore

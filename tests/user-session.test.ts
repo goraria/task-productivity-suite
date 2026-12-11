@@ -12,20 +12,12 @@ const state = vi.hoisted(() => ({
 vi.mock("@/utils/environment", () => ({
   oauthCookiePrefix: "gorth",
   appUrl: "http://localhost:3034",
-  oauthAudience: "http://localhost:3034",
   authUrl: "https://gorth-auth.vercel.app",
   oauthClientId: "gorth-task-productivity-suite",
   oauthClientSecret: "fixture-confidential-secret",
   sessionSecret: "fixture-session-key-at-least-32-characters",
   oauthReadScope: "task:read",
   oauthWriteScope: "task:write",
-  oauthNotifyAudience: "",
-  oauthResourceAudience: "",
-  oauthDiscoveryAudience: "",
-  oauthPaymentAudience: "",
-  oauthBillingAudience: "",
-  oauthMediaAudience: "",
-  oauthInsightAudience: "",
 }))
 vi.mock("@/lib/auth/server", () => ({
   authServer: {

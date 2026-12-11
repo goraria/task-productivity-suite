@@ -18,7 +18,7 @@ import {
   type PlaylistCardData,
 } from "@/components/primitive/playlist"
 import { FeedStatistic } from "@/components/primitive/statistic"
-import { FeedStatisticProps } from "@/utils/interface"
+import { FeedStatisticProps } from "@/modules/utils/interface"
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
 

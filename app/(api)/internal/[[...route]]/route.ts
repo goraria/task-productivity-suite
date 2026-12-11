@@ -1,5 +1,7 @@
 import { handle } from "@hono/vercel"
 import { Hono } from "hono"
+import { externalOriginRoutes } from "@/routes/external-origin";
+import { platformServiceRoutes } from "@/routes/platform-service";
 import { http, httpError, httpNotFound, httpMethods } from "@/middlewares/http"
 import { blocksRoutes } from "@/routes/blocks"
 import { databasePropertiesRoutes } from "@/routes/database-properties"
@@ -43,6 +45,9 @@ router.route("/internal/task/resource-policy", resourcePolicySyncRoutes)
 router.route("/internal/task/event", taskEventsRoutes)
 router.route("/internal", sharedRoutes)
 export const runtime = "nodejs"
+// The dashboard uses the same internal API across consumer applications.
+router.route("/internal/admin/external-origin", externalOriginRoutes);
+router.route("/internal/admin/platform-service", platformServiceRoutes);
 export const dynamic = "force-dynamic"
 export const GET = handle(router)
 export const HEAD = handle(router)

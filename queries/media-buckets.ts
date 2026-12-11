@@ -1,7 +1,7 @@
 "use client"
 import { useAuth } from "@/hooks/use-auth"
-import { createQueryService, defineQuery } from "@/utils/caller"
-const buckets = createQueryService(
+import { createQuery, defineQuery } from "@/utils/fetcher"
+const buckets = createQuery(
   defineQuery<
     { id: string; name: string; allowedTypes: string[] }[],
     { subject?: string }

@@ -1,7 +1,8 @@
 import { getDatabase } from "@/database"
 import { CrudError } from "@/database/crud"
-import { sql, type SQL } from "drizzle-orm"
-import type { AnyPgColumn } from "drizzle-orm/pg-core"
+import { and, eq, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm"
+import { alias, QueryBuilder, type AnyPgColumn } from "drizzle-orm/pg-core"
+import { databasesTable, pagesTable, permissionsTable, workspaceMembersTable, workspacesTable } from "@/database/schema"
 
 interface PolicyActor {
   userId: string | SQL
@@ -18,60 +19,75 @@ export function workspaceLevel(
   actor: PolicyActor
 ): SQL {
   if (actor.isAdmin) return sql`4`
-  return sql`coalesce((select case when w.owner_id = ${actor.userId} then 4
-    when m.role in ('owner','admin') then 4 when m.role = 'member' then 3 else 1 end
-    from workspace w left join workspace_member m on m.workspace_id = w.id
-      and m.user_id = ${actor.userId}::uuid and m.status = 'active'
-    where w.id = ${workspace} and (w.owner_id = ${actor.userId}::uuid or m.user_id is not null)), 0)`
+  const w = alias(workspacesTable, "policy_workspace")
+  const m = alias(workspaceMembersTable, "policy_member")
+  const user = sql`${actor.userId}::uuid`
+  const level = new QueryBuilder().select({ level: sql<number>`case when ${w.ownerId} = ${user} then 4
+    when ${m.role} in ('owner','admin') then 4 when ${m.role} = 'member' then 3 else 1 end` })
+    .from(w).leftJoin(m, and(eq(m.workspaceId, w.id), eq(m.userId, user), eq(m.status, "active")))
+    .where(and(eq(w.id, workspace), or(eq(w.ownerId, user), isNotNull(m.userId))))
+  return sql`coalesce((${level}), 0)`
 }
 
 function permissionLevel(
-  page: SQL | null,
-  database: SQL | null,
-  workspace: SQL,
+  page: SQL | AnyPgColumn | null,
+  database: SQL | AnyPgColumn | null,
+  workspace: SQL | AnyPgColumn,
   actor: PolicyActor,
-  published: SQL = sql`false`
+  published: SQL | AnyPgColumn = sql`false`
 ) {
+  const g = alias(permissionsTable, "policy_grant")
   const target = page
-    ? sql`g.page_id = ${page}`
-    : sql`g.database_id = ${database} and g.page_id is null`
-  return sql`coalesce((select max(case when g.subject_type = 'public' then 1 else case g.level when 'full_access' then 4 when 'edit' then 3 when 'comment' then 2 else 1 end end)
-    from permission g where ${target} and ((g.subject_type = 'user' and g.subject_id = ${actor.userId}::uuid)
-      or (g.subject_type = 'workspace' and g.subject_id = ${workspace}) or (g.subject_type = 'public' and ${published}))),0)`
+    ? eq(g.pageId, page)
+    : and(eq(g.databaseId, sql`${database}`), isNull(g.pageId))
+  const level = new QueryBuilder().select({ level: sql<number>`max(case when ${g.subjectType} = 'public' then 1
+    else case ${g.level} when 'full_access' then 4 when 'edit' then 3 when 'comment' then 2 else 1 end end)` })
+    .from(g).where(and(target, or(
+      and(eq(g.subjectType, "user"), eq(g.subjectId, sql`${actor.userId}::uuid`)),
+      and(eq(g.subjectType, "workspace"), eq(g.subjectId, workspace)),
+      and(eq(g.subjectType, "public"), sql`${published}`),
+    )))
+  return sql`coalesce((${level}),0)`
 }
 
 export function databaseLevel(id: SQL | AnyPgColumn, actor: PolicyActor): SQL {
   if (actor.isAdmin) return sql`4`
-  const base = workspaceLevel(sql`d.workspace_id`, actor)
-  const grants = permissionLevel(null, sql`d.id`, sql`d.workspace_id`, actor)
-  return sql`coalesce((select case when ${base} = 0 then 0
-    when ${base} = 4 or d.created_by_id = ${actor.userId}::uuid then 4
-    when d.is_archived then 0 when d.access_mode = 'restricted' then ${grants}
-    else greatest(${base},${grants}) end from "database" d where d.id = ${id}),0)`
+  const d = alias(databasesTable, "policy_database")
+  const base = workspaceLevel(d.workspaceId, actor)
+  const grants = permissionLevel(null, d.id, d.workspaceId, actor)
+  const level = new QueryBuilder().select({ level: sql<number>`case when ${base} = 0 then 0
+    when ${base} = 4 or ${d.createdById} = ${actor.userId}::uuid then 4
+    when ${d.isArchived} then 0 when ${d.accessMode} = 'restricted' then ${grants}
+    else greatest(${base},${grants}) end` }).from(d).where(eq(d.id, id))
+  return sql`coalesce((${level}),0)`
 }
 
 export function pageLevel(id: SQL | AnyPgColumn, actor: PolicyActor): SQL {
   if (actor.isAdmin) return sql`4`
-  const base = workspaceLevel(sql`a.workspace_id`, actor)
-  const grants = permissionLevel(
-    sql`a.id`,
-    null,
-    sql`a.workspace_id`,
-    actor,
-    sql`a.is_published`
+  const query = new QueryBuilder()
+  const page = alias(pagesTable, "policy_page")
+  const fields = {
+    id: page.id, workspaceId: page.workspaceId, parentPageId: page.parentPageId,
+    databaseId: page.databaseId, createdById: page.createdById, isPublished: page.isPublished,
+    isArchived: page.isArchived, accessMode: page.accessMode,
+  }
+  const anchor = query.select({ ...fields, path: sql<string[]>`array[${page.id}]`.as("path") })
+    .from(page).where(eq(page.id, id))
+  const ancestors = query.$with("policy_ancestors").as(anchor)
+  const traversal = anchor.unionAll(
+    query.select({ ...fields, path: sql<string[]>`${ancestors.path} || ${page.id}`.as("path") })
+      .from(page).innerJoin(ancestors, eq(page.id, ancestors.parentPageId))
+      .where(sql`not ${page.id} = any(${ancestors.path})`),
   )
-  return sql`coalesce((with recursive ancestors as (
-    select policy_page.id, policy_page.workspace_id, policy_page.parent_page_id, policy_page.database_id, policy_page.created_by_id, policy_page.is_published, policy_page.is_archived, policy_page.access_mode, array[policy_page.id] as path
-    from page policy_page where policy_page.id = ${id}
-    union all select policy_page.id, policy_page.workspace_id, policy_page.parent_page_id, policy_page.database_id, policy_page.created_by_id, policy_page.is_published, policy_page.is_archived, policy_page.access_mode, a.path || policy_page.id
-    from page policy_page join ancestors a on policy_page.id = a.parent_page_id
-    where not policy_page.id = any(a.path)
-  ) select min(case when ${base} = 0 then 0 when ${base} = 4 then 4
-    when a.is_archived and a.created_by_id <> ${actor.userId}::uuid then 0
-    else least(case when a.created_by_id = ${actor.userId}::uuid then 4
-      when a.access_mode = 'restricted' then ${grants} else greatest(${base},${grants}) end,
-      case when a.database_id is null then 4 else ${databaseLevel(sql`a.database_id`, actor)} end)
-    end) from ancestors a),0)`
+  const base = workspaceLevel(ancestors.workspaceId, actor)
+  const grants = permissionLevel(ancestors.id, null, ancestors.workspaceId, actor, ancestors.isPublished)
+  const level = query.select({ level: sql<number>`min(case when ${base} = 0 then 0 when ${base} = 4 then 4
+    when ${ancestors.isArchived} and ${ancestors.createdById} <> ${actor.userId}::uuid then 0
+    else least(case when ${ancestors.createdById} = ${actor.userId}::uuid then 4
+      when ${ancestors.accessMode} = 'restricted' then ${grants} else greatest(${base},${grants}) end,
+      case when ${ancestors.databaseId} is null then 4 else ${databaseLevel(ancestors.databaseId, actor)} end)
+    end)` }).from(ancestors)
+  return sql`coalesce((with recursive policy_ancestors as (${traversal}) ${level}),0)`
 }
 
 export function pageScope(
@@ -100,9 +116,8 @@ export async function getAccessLevel(
       : kind === "database"
         ? databaseLevel(sql`${id}::uuid`, actor)
         : workspaceLevel(sql`${id}::uuid`, actor)
-  const [result] = await getDatabase().execute<{ level: number }>(
-    sql`select ${level} as level`
-  )
+  const [result] = await getDatabase().select({ level })
+    .from(sql`(values (1)) as policy_scope(value)`)
   return Number(result?.level ?? 0)
 }
 export async function assertAccess(

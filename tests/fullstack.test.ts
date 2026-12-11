@@ -5,24 +5,17 @@ const fixture = vi.hoisted(() => ({
   forward: vi.fn(),
 }))
 vi.mock("@/utils/environment", () => ({
+  nodeEnv: "test",
   oauthCookiePrefix: "gorth",
   appUrl: "http://localhost:3034",
   authUrl: "http://localhost:3000",
   oauthClientId: "task",
   oauthClientSecret: "fixture-confidential-secret",
-  oauthAudience: "http://localhost:3034",
   sessionSecret: "fixture-only-secret-at-least-32-bytes",
   isProduction: false,
   rateLimitEnabled: false,
   oauthReadScope: "task:read",
   oauthWriteScope: "task:write",
-  oauthNotifyAudience: "http://localhost:5052",
-  oauthResourceAudience: "http://localhost:5053",
-  oauthDiscoveryAudience: "http://localhost:5054",
-  oauthMediaAudience: "",
-  oauthPaymentAudience: "",
-  oauthBillingAudience: "",
-  oauthInsightAudience: "",
 }))
 vi.mock("@/database", () => ({ getDatabase: fixture.database }))
 vi.mock("@/lib/auth/server", () => ({
@@ -34,7 +27,7 @@ vi.mock("@/models/session", () => ({
   rawReadAppIdentity: fixture.credentials,
   rawReadAppCredentials: fixture.credentials,
 }))
-vi.mock("@/services/route", () => ({ rawForwardRouteRequest: fixture.forward }))
+vi.mock("@/services/route-forwarding", () => ({ rawForwardRouteRequest: fixture.forward }))
 import { createApp } from "./http-app"
 beforeEach(() => {
   vi.resetAllMocks()
@@ -136,3 +129,13 @@ it("forwards the backend access token, strips upstream cookies and stops after l
   expect((await request()).status).toBe(401)
   expect(fixture.forward).toHaveBeenCalledTimes(1)
 })
+vi.mock("@/services/platform-service", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/services/platform-service")>(),
+  resolvePlatformResource: async (endpoint: string) => {
+    const key = endpoint === "notification" ? "notify" : endpoint
+    const services = ["notify", "resource", "discovery", "payment", "billing", "media", "insight", "commerce"]
+    const index = services.indexOf(key)
+    if (index < 0) return undefined
+    return { key, origin: "http://localhost:" + (5052 + index) }
+  },
+}))

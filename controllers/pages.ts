@@ -7,9 +7,8 @@ import {
   rawUpdatePage as updatePageServices,
 } from "@/models/page"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListPages(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListPages(context: Event) {
   try {
     return context.json(
       await listPagesServices(
@@ -22,7 +21,7 @@ export async function actListPages(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetPage(context: Context<ApiEnv>) {
+export async function actGetPage(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetPage(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreatePage(context: Context<ApiEnv>) {
+export async function actCreatePage(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreatePage(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdatePage(context: Context<ApiEnv>) {
+export async function actUpdatePage(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdatePage(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeletePage(context: Context<ApiEnv>) {
+export async function actDeletePage(context: Event) {
   try {
     return context.json(
       {

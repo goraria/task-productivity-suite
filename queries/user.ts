@@ -1,6 +1,6 @@
 "use client"
 
-import { createQueryService, defineQuery } from "@/utils/caller"
+import { createQuery, defineQuery } from "@/utils/fetcher"
 
 export interface LocalUser {
   id: string
@@ -35,4 +35,4 @@ const currentUserService = defineQuery<LocalUser, CurrentUserQueryInput>({
   }),
 })
 
-export const useCurrentUserQuery = createQueryService(currentUserService)
+export const useCurrentUserQuery = createQuery(currentUserService)

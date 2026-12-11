@@ -10,12 +10,12 @@ import {
   productivityKeys,
   type QueryScope,
 } from "@/queries/productivity"
-import { createQueryService, defineQuery } from "@/utils/caller"
+import { createQuery, defineQuery } from "@/utils/fetcher"
 interface Records extends ApiListResponse<Page> {
   properties: DatabaseProperty[]
   values: PagePropertyValue[]
 }
-const records = createQueryService(
+const records = createQuery(
   defineQuery<Records, QueryScope & { databaseId: string }>({
     queryKey: (input) => [
       ...productivityKeys.resource("page"),
@@ -25,7 +25,7 @@ const records = createQueryService(
     query: (input) => ({
       url: `/internal/task/database/${input.databaseId}/record`,
       method: "GET",
-      params: Object.fromEntries(
+      query: Object.fromEntries(
         Object.entries(input).filter(
           ([key]) => !["databaseId", "subject", "enabled"].includes(key)
         )

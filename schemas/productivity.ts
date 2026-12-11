@@ -63,6 +63,11 @@ const permissionSchema = z
       (value.level === "view" && !value.subjectId),
     "Public access must be read-only"
   )
+export const documentShareFormSchema = z.object({
+  subjectId: z.uuid("Choose a workspace member."),
+  level: permissionSchema.shape.level,
+})
+
 export function validatePermission(value: unknown) {
   return permissionSchema.parse(value)
 }

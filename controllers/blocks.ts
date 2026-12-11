@@ -7,9 +7,8 @@ import {
   rawUpdateBlock as updateBlockServices,
 } from "@/models/block"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListBlocks(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListBlocks(context: Event) {
   try {
     return context.json(
       await listBlocksServices(
@@ -22,7 +21,7 @@ export async function actListBlocks(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetBlock(context: Context<ApiEnv>) {
+export async function actGetBlock(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetBlock(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateBlock(context: Context<ApiEnv>) {
+export async function actCreateBlock(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreateBlock(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateBlock(context: Context<ApiEnv>) {
+export async function actUpdateBlock(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdateBlock(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteBlock(context: Context<ApiEnv>) {
+export async function actDeleteBlock(context: Event) {
   try {
     return context.json(
       {

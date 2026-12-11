@@ -1,5 +1,7 @@
 "use client"
 
+import { NavUser } from "@gorth-com/primitive/dashboard/nav-user"
+import { tertiary } from "@/utils/settings-navigation"
 import { AppBrand } from "@/components/app-brand"
 import { Bell, Search } from "@gorth-com/primitive/cores/lucide"
 import { Button } from "@gorth-com/primitive/custom/button"
@@ -9,11 +11,13 @@ import { ModeToggle } from "@gorth-com/primitive/element/mode-toggle"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { useAuth } from "@/hooks/use-auth"
 import { useWorkspace } from "@/providers/workspace"
 
 export function WorkspaceHeader() {
   const pathname = usePathname()
-  const { currentWorkspace, pages, databases } = useWorkspace()
+  const auth = useAuth()
+  const { currentWorkspace, currentUser, pages, databases } = useWorkspace()
   const page = pages.find((item) => pathname === `/document/${item.id}`)
   const database = databases.find((item) => pathname === `/database/${item.id}`)
   const title =
@@ -61,6 +65,15 @@ export function WorkspaceHeader() {
           <Bell className="size-4" />
         </Button>
         <ModeToggle />
+        <NavUser
+          user={{ name: currentUser?.name ?? "Workspace user", email: currentUser?.email ?? "", avatar: currentUser?.image ?? undefined }}
+          auth={auth}
+          type="navbar"
+          side="bottom"
+          align="end"
+          size="icon"
+          nav={{ main: tertiary, secondary: [] }}
+        />
       </div>
     </header>
   )

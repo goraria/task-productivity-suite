@@ -15,11 +15,10 @@ import {
   rawSetDocumentPublication as setDocumentPublicationServices,
 } from "@/models/document-revision"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { z } from "@gorth-com/structure/cores/zod"
-import type { Context } from "hono"
 
-export async function actExportDocument(c: Context<ApiEnv>) {
+export async function actExportDocument(c: Event) {
   return c.json(
     {
       data: await exportDocumentServices(
@@ -30,7 +29,7 @@ export async function actExportDocument(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actImportDocument(c: Context<ApiEnv>) {
+export async function actImportDocument(c: Event) {
   return c.json(
     {
       data: await importDocumentServices(
@@ -41,7 +40,7 @@ export async function actImportDocument(c: Context<ApiEnv>) {
     201
   )
 }
-export async function actListDocumentRevisions(c: Context<ApiEnv>) {
+export async function actListDocumentRevisions(c: Event) {
   const query = listQuerySchema.parse(c.req.query())
   return c.json(
     {
@@ -55,7 +54,7 @@ export async function actListDocumentRevisions(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actRestoreDocumentRevision(c: Context<ApiEnv>) {
+export async function actRestoreDocumentRevision(c: Event) {
   const input = restoreRevisionSchema.parse(await c.req.json())
   return c.json(
     {
@@ -69,7 +68,7 @@ export async function actRestoreDocumentRevision(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actReorderDocumentBlocks(c: Context<ApiEnv>) {
+export async function actReorderDocumentBlocks(c: Event) {
   const input = reorderBlockSchema.parse(await c.req.json())
   return c.json(
     {
@@ -82,7 +81,7 @@ export async function actReorderDocumentBlocks(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actSetDocumentPublication(c: Context<ApiEnv>) {
+export async function actSetDocumentPublication(c: Event) {
   const input = z.object({ published: z.boolean() }).parse(await c.req.json())
   return c.json(
     {
@@ -95,7 +94,7 @@ export async function actSetDocumentPublication(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actSetDocumentAccessMode(c: Context<ApiEnv>) {
+export async function actSetDocumentAccessMode(c: Event) {
   return c.json(
     {
       data: await setDocumentAccessModeServices(

@@ -7,9 +7,8 @@ import {
   rawUpdateDatabaseProperty as updateDatabasePropertyServices,
 } from "@/models/database-property"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListDatabaseProperties(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListDatabaseProperties(context: Event) {
   try {
     return context.json(
       await listDatabasePropertiesServices(
@@ -22,7 +21,7 @@ export async function actListDatabaseProperties(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetDatabaseProperty(context: Context<ApiEnv>) {
+export async function actGetDatabaseProperty(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetDatabaseProperty(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateDatabaseProperty(context: Context<ApiEnv>) {
+export async function actCreateDatabaseProperty(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreateDatabaseProperty(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateDatabaseProperty(context: Context<ApiEnv>) {
+export async function actUpdateDatabaseProperty(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdateDatabaseProperty(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteDatabaseProperty(context: Context<ApiEnv>) {
+export async function actDeleteDatabaseProperty(context: Event) {
   try {
     return context.json(
       {

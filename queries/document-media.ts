@@ -1,12 +1,12 @@
 "use client"
-import { caller } from "@/utils/caller"
+import { fetcher } from "@/utils/fetcher"
 export async function uploadDocumentFile(
   pageId: string,
   bucket: string,
   file: File,
   signal?: AbortSignal
 ) {
-  const data = await caller<{
+  const data = await fetcher<{
     assetId: string
     upload: { id: string; url: string; headers: Record<string, string> }
   }>({
@@ -28,13 +28,13 @@ export async function uploadDocumentFile(
       signal,
     })
     if (!uploaded.ok) throw new Error("Object upload failed")
-    await caller({
+    await fetcher({
       url: `/external/media/upload/${data.upload.id}/complete`,
       method: "POST",
       body: {},
       signal,
     })
-    return caller({
+    return fetcher({
       url: `/internal/task/document/${pageId}/attachment`,
       method: "POST",
       body: { assetId: data.assetId },
@@ -42,7 +42,7 @@ export async function uploadDocumentFile(
     })
   } catch (error) {
     // Abort only this user's upload; no provider credentials or arbitrary endpoint.
-    await caller({
+    await fetcher({
       url: `/external/media/upload/${data.upload.id}`,
       method: "DELETE",
     }).catch(() => {})

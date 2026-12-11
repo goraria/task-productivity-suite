@@ -7,9 +7,8 @@ import {
   rawUpdatePermission as updatePermissionServices,
 } from "@/models/permission"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListPermissions(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListPermissions(context: Event) {
   try {
     return context.json(
       await listPermissionsServices(
@@ -22,7 +21,7 @@ export async function actListPermissions(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetPermission(context: Context<ApiEnv>) {
+export async function actGetPermission(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetPermission(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreatePermission(context: Context<ApiEnv>) {
+export async function actCreatePermission(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreatePermission(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdatePermission(context: Context<ApiEnv>) {
+export async function actUpdatePermission(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdatePermission(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeletePermission(context: Context<ApiEnv>) {
+export async function actDeletePermission(context: Event) {
   try {
     return context.json(
       {

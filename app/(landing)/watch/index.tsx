@@ -34,7 +34,7 @@ import {
   Download,
   Flag,
 } from "@gorth-com/primitive/cores/lucide"
-import type { SuggestionItem } from "@/utils/interface"
+import type { SuggestionItem } from "@/modules/utils/interface"
 
 export default function Watch() {
   const suggestions: SuggestionItem[] = [

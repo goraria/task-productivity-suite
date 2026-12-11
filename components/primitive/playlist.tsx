@@ -6,19 +6,14 @@ import Link from "next/link"
 import { cn } from "@gorth-com/primitive/cores/cn"
 import { Badge } from "@gorth-com/primitive/custom/badge"
 import { Button } from "@gorth-com/primitive/custom/button"
-import {
-  Globe,
-  ListVideo,
-  Lock,
-  MoreVertical,
-  Play,
-  Share2,
-} from "@gorth-com/primitive/cores/lucide"
+import { ListVideo, MoreVertical, Play, Share2 } from "@gorth-com/primitive/cores/lucide"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@gorth-com/primitive/default/tooltip"
+import { PlaylistVisibilityIcon as VisibilityIcon } from "@/utils/renderer"
+
 
 export type PlaylistVisibility = "Private" | "Unlisted" | "Public"
 
@@ -51,23 +46,6 @@ export interface PlaylistCardProps extends Omit<
   showActions?: boolean
 }
 
-function VisibilityIcon({
-  visibility,
-  className,
-}: {
-  visibility: PlaylistVisibility
-  className?: string
-}) {
-  if (visibility === "Private") {
-    return <Lock className={cn("size-3.5", className)} />
-  }
-
-  if (visibility === "Public") {
-    return <Globe className={cn("size-3.5", className)} />
-  }
-
-  return <ListVideo className={cn("size-3.5", className)} />
-}
 
 export function PlaylistCard({
   playlist,

@@ -1,7 +1,6 @@
-import type { Context } from "hono"
 import { CrudError, type CrudActor } from "@/database/crud"
 import { rawGetUserByExternalId } from "@/models/user"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 
 export function parsePagination(value: unknown, field: "limit" | "offset") {
   if (value === undefined) return undefined
@@ -18,7 +17,7 @@ export function parsePagination(value: unknown, field: "limit" | "offset") {
   return Number(value)
 }
 export async function resolveActor(
-  context: Context<ApiEnv>
+  context: Event
 ): Promise<CrudActor> {
   const auth = context.get("auth")
   if (!auth?.user)

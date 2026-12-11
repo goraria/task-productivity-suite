@@ -1,10 +1,10 @@
 "use client"
 import { useAuth } from "@/hooks/use-auth"
 import {
-  caller,
-  createQueryService,
+  fetcher,
+  createQuery,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 
 interface PlatformInput {
   url: string
@@ -12,7 +12,7 @@ interface PlatformInput {
   subject?: string
   enabled?: boolean
 }
-const query = createQueryService(
+const query = createQuery(
   defineQuery<unknown, PlatformInput>({
     queryKey: (input) => [
       "task-platform",
@@ -23,7 +23,7 @@ const query = createQueryService(
     query: ({ url, params }) => ({
       url,
       method: "GET",
-      params,
+      query: params,
       unwrapData: false,
     }),
     queryOptions: ({ subject, enabled }) => ({
@@ -46,5 +46,5 @@ export function platformMutation<T>(
   method: "POST" | "PATCH" | "PUT" | "DELETE" = "POST",
   params?: Record<string, unknown>
 ) {
-  return caller<T>({ url, method, body, params, unwrapData: false })
+  return fetcher<T>({ url, method, body, query: params, unwrapData: false })
 }

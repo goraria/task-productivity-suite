@@ -72,9 +72,7 @@ export async function rawAttachDocumentAsset(
       "Upload must be ready and belong to this page"
     )
   return getDatabase().transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`attachment:${pageId}:${asset.id}`},0))`
-    )
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtextextended(${`attachment:${pageId}:${asset.id}`},0))` }).from(sql`(values (1)) as lock_scope(value)`)
     const [existing] = await tx
       .select()
       .from(filesTable)

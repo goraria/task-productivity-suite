@@ -2,11 +2,11 @@
 import { useAuth } from "@/hooks/use-auth"
 import { productivityKeys } from "@/queries/productivity"
 import {
-  createMutationService,
-  createQueryService,
+  createMutation,
+  createQuery,
   defineMutation,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 export interface Issue {
   pageId: string
   workspaceId: string
@@ -27,7 +27,7 @@ export interface Sprint {
   status: string
   goal: string | null
 }
-const issues = createQueryService(
+const issues = createQuery(
   defineQuery<
     { data: Issue[]; pagination: { total: number } },
     {
@@ -43,7 +43,7 @@ const issues = createQueryService(
     query: (input) => ({
       url: "/internal/task/issue",
       method: "GET",
-      params: Object.fromEntries(
+      query: Object.fromEntries(
         Object.entries(input).filter(([key]) => key !== "subject")
       ),
       unwrapData: false,
@@ -62,7 +62,7 @@ export function useIssues(input: {
 }) {
   return issues({ ...input, subject: useAuth().account?.id })
 }
-export const useCreateIssue = createMutationService(
+export const useCreateIssue = createMutation(
   defineMutation<
     Issue,
     {
@@ -80,7 +80,7 @@ export const useCreateIssue = createMutationService(
     invalidates: [["task-issue"], productivityKeys.resource("page")],
   })
 )
-export const useUpdateIssue = createMutationService(
+export const useUpdateIssue = createMutation(
   defineMutation<
     Issue,
     {

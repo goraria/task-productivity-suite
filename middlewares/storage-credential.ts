@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from "hono"
 import { verifyBackendRequest } from "@/lib/backend-oauth"
-import type { ApiEnv } from "@/utils/interface"
+import type { Binding } from "@/modules/utils/interface"
 // SSO grants this exact resource/scope only to the existing Media confidential client.
-export function requireMediaStorageClient(): MiddlewareHandler<ApiEnv> {
+export function requireMediaStorageClient(): MiddlewareHandler<Binding> {
   return async (context, next) => {
     await verifyBackendRequest(
       context.req.raw,

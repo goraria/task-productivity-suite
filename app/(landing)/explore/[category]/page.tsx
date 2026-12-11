@@ -1,21 +1,13 @@
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import {
-  Flame,
-  Music,
-  Newspaper,
-  Play,
-  Rocket,
-  Sparkles,
-  SportShoe,
-  TrendingUp,
-  Users,
-} from "@gorth-com/primitive/cores/lucide"
+import { Flame, Play, Sparkles, TrendingUp, Users } from "@gorth-com/primitive/cores/lucide"
 import { Badge } from "@gorth-com/primitive/custom/badge"
 import { Button } from "@gorth-com/primitive/custom/button"
 import { Card, CardContent } from "@gorth-com/primitive/default/card"
 import { cn } from "@gorth-com/primitive/cores/cn"
+import { exploreCategoryDetails as categories } from "@/utils/renderer"
+
 
 type ExploreCategoryPageProps = {
   params: Promise<{
@@ -23,38 +15,6 @@ type ExploreCategoryPageProps = {
   }>
 }
 
-const categories = {
-  music: {
-    name: "Music",
-    icon: Music,
-    description: "Trending tracks, live sessions, and long-play playlists.",
-    accent: "bg-amber-500/10 text-amber-600",
-    featured: "Coding Session Beats - 24/7 Relaxing Lo-Fi Chill",
-  },
-  gaming: {
-    name: "Gaming",
-    icon: Rocket,
-    description:
-      "Gameplay, tournaments, reviews, and top clips from the gaming community.",
-    accent: "bg-indigo-500/10 text-indigo-600",
-    featured: "Next-Gen Engine Open World Gameplay walkthrough",
-  },
-  news: {
-    name: "News",
-    icon: Newspaper,
-    description:
-      "Tech updates, world news, and the stories everyone is talking about.",
-    accent: "bg-emerald-500/10 text-emerald-600",
-    featured: "Global Technology Summit 2026 Keynote & AI Releases",
-  },
-  sport: {
-    name: "Sports",
-    icon: SportShoe,
-    description: "Highlights, match analysis, and the latest training content.",
-    accent: "bg-rose-500/10 text-rose-600",
-    featured: "Championship Finals Highlights - Epic last minute goals",
-  },
-}
 
 const videosByCategory = {
   music: [

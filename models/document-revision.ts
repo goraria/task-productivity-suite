@@ -1,4 +1,5 @@
 import { getDatabase } from "@/database"
+import { rawPageHasArchivedAncestor } from "@/models/page"
 import { assertAccess } from "@/database/authorization"
 import { CrudError, type CrudActor } from "@/database/crud"
 import {
@@ -298,7 +299,7 @@ export async function rawGetPublishedDocument(id: string) {
         eq(pagesTable.id, id),
         eq(pagesTable.isPublished, true),
         eq(pagesTable.isArchived, false),
-        sql`not exists(with recursive ancestors as (select ancestor.id, ancestor.parent_page_id, ancestor.is_archived from page ancestor where ancestor.id = ${pagesTable.id} union select ancestor.id, ancestor.parent_page_id, ancestor.is_archived from page ancestor join ancestors a on ancestor.id = a.parent_page_id) select 1 from ancestors where is_archived)`
+        sql`not ${rawPageHasArchivedAncestor(getDatabase(), pagesTable.id)}`
       )
     )
     .limit(1)

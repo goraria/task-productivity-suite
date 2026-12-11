@@ -7,9 +7,8 @@ import {
   rawUpdatePagePropertyValue as updatePagePropertyValueServices,
 } from "@/models/page-property-value"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListPagePropertyValues(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListPagePropertyValues(context: Event) {
   try {
     return context.json(
       await listPagePropertyValuesServices(
@@ -22,7 +21,7 @@ export async function actListPagePropertyValues(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetPagePropertyValue(context: Context<ApiEnv>) {
+export async function actGetPagePropertyValue(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetPagePropertyValue(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreatePagePropertyValue(context: Context<ApiEnv>) {
+export async function actCreatePagePropertyValue(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreatePagePropertyValue(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdatePagePropertyValue(context: Context<ApiEnv>) {
+export async function actUpdatePagePropertyValue(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdatePagePropertyValue(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeletePagePropertyValue(context: Context<ApiEnv>) {
+export async function actDeletePagePropertyValue(context: Event) {
   try {
     return context.json(
       {

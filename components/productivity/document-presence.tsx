@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
-import { caller } from "@/utils/caller"
+import { fetcher } from "@/utils/fetcher"
 export function DocumentPresence({
   pageId,
   subject,
@@ -20,7 +20,7 @@ export function DocumentPresence({
       if (pending || document.hidden) return
       pending = true
       try {
-        const result = await caller<{ data: { id: string; name: string }[] }>({
+        const result = await fetcher<{ data: { id: string; name: string }[] }>({
           url: `/task/document/${pageId}/presence`,
           method: "POST",
           body: {},

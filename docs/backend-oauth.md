@@ -46,7 +46,7 @@ Dùng trang/API quản trị Better Auth hiện có. Giữ lại các grant/scop
 
 | Caller hiện có | Resource/audience                                            | Machine scope               | TTL tối đa |
 | -------------- | ------------------------------------------------------------ | --------------------------- | ---------- |
-| Task backend   | `NEXT_OAUTH_AUDIENCE` hiện tại của Task                      | `task:dispatch`             | 600 giây   |
+| Task backend   | `NEXT_PUBLIC_APP_URL` hiện tại của Task                      | `task:dispatch`             | 600 giây   |
 | Task backend   | Origin Resource                                              | `task:resource:policy`      | 600 giây   |
 | Task backend   | Origin Notify                                                | `task:notification:publish` | 600 giây   |
 | Task backend   | Origin Discovery                                             | `task:discovery:write`      | 600 giây   |

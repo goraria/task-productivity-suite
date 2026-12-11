@@ -29,3 +29,26 @@ export const workspaceSettingsSchema = z
   })
   .passthrough()
 export type Automation = z.infer<typeof automationSchema>
+
+export const automationFormSchema = z
+  .object({
+    name: z.string().trim().min(1).max(160),
+    event: z.enum(["issue.created", "issue.updated"]),
+    from: z.enum(issueStatuses),
+    action: z.enum(["set_status", "assign"]),
+    target: z.string(),
+  })
+  .superRefine(({ action, from, target }, context) => {
+    const valid =
+      action === "assign"
+        ? z.uuid().safeParse(target).success
+        : issueStatuses.some(
+            (status) => status === target && canTransition(from, status)
+          )
+    if (!valid)
+      context.addIssue({
+        code: "custom",
+        path: ["target"],
+        message: "Choose a valid workflow transition or active assignee.",
+      })
+  })

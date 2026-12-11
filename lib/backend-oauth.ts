@@ -6,7 +6,6 @@ import {
 } from "better-auth/oauth2"
 import {
   appUrl,
-  oauthAudience,
   authUrl,
   isProduction,
 } from "@/utils/environment"
@@ -23,7 +22,7 @@ export async function verifyBackendRequest(
   let issuer: string
   let jwksUrl: string
   try {
-    for (const raw of [appUrl, authUrl, ...(path ? [] : [oauthAudience])]) {
+    for (const raw of [appUrl, authUrl]) {
       const url = new URL(raw)
       if (
         url.username ||
@@ -38,7 +37,7 @@ export async function verifyBackendRequest(
       )
         throw new Error()
     }
-    audience = path ? new URL(path, appUrl).href : new URL(oauthAudience).origin
+    audience = path ? new URL(path, appUrl).href : new URL(appUrl).origin
     issuer = new URL("/auth", authUrl).href.replace(/\/$/, "")
     jwksUrl = new URL("/auth/jwks", authUrl).href
   } catch {

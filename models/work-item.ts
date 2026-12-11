@@ -17,7 +17,7 @@ import {
   type IssueUpdateInput,
   type SprintInput,
 } from "@/schemas/work-management"
-import { and, count, eq, ilike, isNull, lte, or, sql } from "drizzle-orm"
+import { and, count, eq, ilike, isNull, lte, max, notInArray, or, sql } from "drizzle-orm"
 import "server-only"
 
 async function checkIssueReferences(
@@ -96,13 +96,10 @@ async function checkIssueReferences(
 export async function rawCreateIssue(actor: CrudActor, input: IssueInput) {
   await assertAccess("workspace", input.workspaceId, actor, "edit")
   return getDatabase().transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${input.workspaceId}, 0))`
-    )
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtextextended(${input.workspaceId}, 0))` }).from(sql`(values (1)) as lock_scope(value)`)
     await checkIssueReferences(input.workspaceId, input, tx)
-    const [sequence] = await tx.execute<{ number: number }>(
-      sql`select coalesce(max(number),0) + 1 as number from work_item where workspace_id = ${input.workspaceId}::uuid`
-    )
+    const [sequence] = await tx.select({ number: sql<number>`coalesce(${max(workItemsTable.number)},0)+1` })
+      .from(workItemsTable).where(eq(workItemsTable.workspaceId, input.workspaceId))
     const { title, ...fields } = input
     const [page] = await tx
       .insert(pagesTable)
@@ -204,9 +201,7 @@ export async function rawUpdateIssue(
     .limit(1)
   if (!scope) throw new CrudError(404, "issue_not_found", "Issue not found")
   return getDatabase().transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${scope.workspaceId},0))`
-    )
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtextextended(${scope.workspaceId},0))` }).from(sql`(values (1)) as lock_scope(value)`)
     const [page] = await tx
       .select()
       .from(pagesTable)
@@ -233,9 +228,9 @@ export async function rawUpdateIssue(
       )
     await checkIssueReferences(issue.workspaceId, input, tx)
     if (input.status === "done") {
-      const blocked = await tx.execute(
-        sql`select 1 from issue_dependency d join work_item i on i.page_id = d.depends_on_id where d.page_id = ${id}::uuid and i.status not in ('done','cancelled') limit 1`
-      )
+      const blocked = await tx.select({ id: workItemsTable.pageId }).from(issueDependenciesTable)
+        .innerJoin(workItemsTable, eq(workItemsTable.pageId, issueDependenciesTable.dependsOnId))
+        .where(and(eq(issueDependenciesTable.pageId, id), notInArray(workItemsTable.status, ["done", "cancelled"]))).limit(1)
       if (blocked.length)
         throw new CrudError(
           409,
@@ -283,9 +278,10 @@ export async function rawUpdateIssue(
       },
     })
     if (automation) {
-      const [fence] = await tx.execute(
-        sql`update task_event_outbox set payload = jsonb_set(payload,'{automationIds}',${JSON.stringify(automation.automationIds)}::jsonb) where id = ${automation.sourceEventId}::uuid and lease_token = ${automation.leaseToken}::uuid returning id`
-      )
+      const [fence] = await tx.update(taskEventsTable)
+        .set({ payload: sql`jsonb_set(${taskEventsTable.payload},'{automationIds}',${JSON.stringify(automation.automationIds)}::jsonb)` })
+        .where(and(eq(taskEventsTable.id, automation.sourceEventId), eq(taskEventsTable.leaseToken, automation.leaseToken)))
+        .returning({ id: taskEventsTable.id })
       if (!fence)
         throw new CrudError(409, "event_lease_lost", "Automation lease expired")
     }
@@ -317,13 +313,16 @@ export async function rawAddDependency(
         "invalid_dependency",
         "Dependencies must be issues in the same workspace"
       )
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${issue.workspaceId}, 0))`
-    )
-    const cycles = await tx.execute(
-      sql`with recursive chain as (select depends_on_id from issue_dependency where page_id = ${dependsOnId}::uuid union select d.depends_on_id from issue_dependency d join chain c on d.page_id = c.depends_on_id) select 1 from chain where depends_on_id = ${id}::uuid`
-    )
-    if (id === dependsOnId || cycles.length)
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtextextended(${issue.workspaceId}, 0))` }).from(sql`(values (1)) as lock_scope(value)`)
+    const anchor = tx.select({ id: sql<string>`${issueDependenciesTable.dependsOnId}`.as("id") })
+      .from(issueDependenciesTable).where(eq(issueDependenciesTable.pageId, dependsOnId))
+    const chain = tx.$with("issue_dependency_chain").as(anchor)
+    const reachability = anchor.union(tx.select({ id: issueDependenciesTable.dependsOnId }).from(issueDependenciesTable)
+      .innerJoin(chain, eq(issueDependenciesTable.pageId, chain.id)))
+    const cycleQuery = tx.select({ id: chain.id }).from(chain).where(eq(chain.id, id)).limit(1)
+    const [cycle] = await tx.select({ found: sql<boolean>`exists (with recursive issue_dependency_chain as (${reachability}) ${cycleQuery})` })
+      .from(sql`(values (1)) as cycle_check(value)`)
+    if (id === dependsOnId || cycle?.found)
       throw new CrudError(
         409,
         "dependency_cycle",
@@ -408,9 +407,7 @@ export async function rawTransitionSprint(
   if (!sprint) throw new CrudError(404, "sprint_not_found", "Sprint not found")
   await assertAccess("workspace", sprint.workspaceId, actor, "manage")
   return getDatabase().transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${sprint.workspaceId}, 0))`
-    )
+    await tx.select({ lock: sql`pg_advisory_xact_lock(hashtextextended(${sprint.workspaceId}, 0))` }).from(sql`(values (1)) as lock_scope(value)`)
     const [current] = await tx
       .select()
       .from(sprintsTable)

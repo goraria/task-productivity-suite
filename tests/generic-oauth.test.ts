@@ -6,7 +6,7 @@ import {
   generateKeyPair,
   SignJWT,
 } from "@gorth-com/structure/cores/jose"
-import { gorthProvider, validateGorthUser } from "@/lib/auth/provider"
+import { gorthProvider, validateGorthUser } from "@gorth-com/structure/modules/auth/server/gorth-provider"
 
 const app = "http://localhost:3034"
 const sso = "http://localhost:3000"
@@ -36,17 +36,15 @@ function fixture() {
       cookiePrefix: "gorth",
     },
     plugins: [
-      gorthProvider(
-        sso,
-        clientId,
-        [
+      gorthProvider(sso, clientId, "fixture-confidential-secret", {
+        resources: [
           app,
           "http://localhost:5052",
           "http://localhost:5053",
           "http://localhost:5054",
         ],
-        { clientSecret: "fixture-confidential-secret" }
-      ),
+        scopes: ["task:read", "task:write"],
+      }),
     ],
     disabledPaths: [
       "/update-user",

@@ -7,9 +7,8 @@ import {
   rawUpdateFile as updateFileServices,
 } from "@/models/file"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListFiles(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListFiles(context: Event) {
   try {
     return context.json(
       await listFilesServices(
@@ -22,7 +21,7 @@ export async function actListFiles(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetFile(context: Context<ApiEnv>) {
+export async function actGetFile(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetFile(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateFile(context: Context<ApiEnv>) {
+export async function actCreateFile(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreateFile(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateFile(context: Context<ApiEnv>) {
+export async function actUpdateFile(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdateFile(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteFile(context: Context<ApiEnv>) {
+export async function actDeleteFile(context: Event) {
   try {
     return context.json(
       {

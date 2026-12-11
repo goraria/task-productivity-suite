@@ -7,9 +7,8 @@ const fixture = vi.hoisted(() => ({
 }))
 vi.mock("@/utils/environment", () => ({
   oauthCookiePrefix: "gorth",
-  oauthResourceAudience: "http://localhost:5053",
 }))
-vi.mock("@/utils/fetcher", () => ({ fetcher: fixture.fetch }))
+vi.mock("@gorth-com/structure/utils/requester", () => ({ requester: fixture.fetch }))
 vi.mock("@/models/page", () => ({
   rawListReadableResourcePages: fixture.pages,
 }))
@@ -48,7 +47,7 @@ it("keeps OAuth credentials backend-only and binds the comment actor locally", a
   expect(result.authorId).toBe(actor.userId)
   const options = fixture.fetch.mock.calls[0][0]
   expect(options.url.origin).toBe("http://localhost:5053")
-  expect(options.params.id).toBe("page")
+  expect(options.query.id).toBe("page")
   expect(options.headers.Authorization).toBe("Bearer server-access")
   expect(options.headers.Cookie).toBeUndefined()
   expect(options.redirect).toBe("manual")
@@ -75,7 +74,7 @@ it("binds comment deletion to its page and preserves permission errors", async (
   await expect(
     rawDeletePageComment(actor, "token", "page", "comment")
   ).rejects.toMatchObject({ status: 403 })
-  expect(fixture.fetch.mock.calls[0][0].params).toEqual({
+  expect(fixture.fetch.mock.calls[0][0].query).toEqual({
     id: "page",
     comment: "comment",
   })
@@ -132,3 +131,9 @@ it("maps network failures to service unavailability without exposing tokens", as
     })
   ).rejects.toMatchObject({ status: 503, code: "resource_unavailable" })
 })
+
+vi.mock("@/services/platform-service", () => ({
+  resolvePlatformOrigin: async (endpoint: string) => ({
+    resource: "http://localhost:5053",
+  } as Record<string, string>)[endpoint],
+}));

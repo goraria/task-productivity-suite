@@ -5,25 +5,19 @@ import { requireAppSession } from "@/middlewares/session"
 import { actForwardPlatform } from "@/controllers/platform"
 import { storageCredentialRoutes } from "@/routes/storage-credential"
 import { metadataRoutes } from "@/routes/shared"
+import { serviceHealthRoutes } from "@/routes/service-health"
 
 const router = new Hono()
 router.use(http)
 router.onError(httpError)
 router.notFound(httpNotFound)
 router.use(httpMethods(router))
+router.route("/", serviceHealthRoutes)
 router.route("/external", metadataRoutes)
 router.route("/external/storage", storageCredentialRoutes)
 router.on(
   ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
-  [
-    "/external/resource/*",
-    "/external/discovery/*",
-    "/external/notification/*",
-    "/external/payment/*",
-    "/external/billing/*",
-    "/external/media/*",
-    "/external/insight/*",
-  ],
+  "/external/:endpoint/*",
   requireAppSession(),
   actForwardPlatform
 )

@@ -17,7 +17,7 @@ import { Badge } from "@gorth-com/primitive/custom/badge"
 import { Button } from "@gorth-com/primitive/custom/button"
 import { Card, CardContent } from "@gorth-com/primitive/default/card"
 import { FeedStatistic } from "@/components/primitive/statistic"
-import type { FeedStatisticProps } from "@/utils/interface"
+import type { FeedStatisticProps } from "@/modules/utils/interface"
 import { Progress } from "@gorth-com/primitive/default/progress"
 
 const downloads = [

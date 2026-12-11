@@ -1,3 +1,4 @@
+export { externalOriginTable } from "./external-origin"
 import { userTable } from "@/database/auth"
 import { sql } from "drizzle-orm"
 import {
@@ -19,12 +20,11 @@ import {
 } from "drizzle-orm/pg-core"
 export {
   accountTable,
-  legacySessionTable,
-  legacyVerificationTable,
   proofTable,
   rateLimitTable,
   revocationTable,
   sessionTable,
+  userRole,
   userStatus,
   userTable,
   verificationTable,
@@ -653,3 +653,4 @@ export type NewFile = typeof filesTable.$inferInsert
 // Shared operational tables used by the Hono server on serverless runtimes.
 
 export type UserRow = typeof userTable.$inferSelect
+export { platformServiceTable } from "./platform-service";

@@ -1,5 +1,7 @@
 "use client"
 
+import { NavUser } from "@gorth-com/primitive/dashboard/nav-user"
+import { tertiary } from "@/utils/settings-navigation"
 import { AppBrand } from "@/components/app-brand"
 import { appGlobal } from "@/utils/constant"
 import {
@@ -7,17 +9,11 @@ import {
   Database as DatabaseIcon,
   FileText,
   Home,
-  LogOut,
   Plus,
   Search,
   Settings,
   Star,
 } from "@gorth-com/primitive/cores/lucide"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@gorth-com/primitive/custom/avatar"
 import { Button } from "@gorth-com/primitive/custom/button"
 import {
   CommandDialog,
@@ -312,34 +308,14 @@ export function WorkspaceSidebar() {
         </SidebarContent>
 
         <SidebarFooter>
-          <div className="bg-background flex items-center gap-2 rounded-md border p-1.5">
-            <Avatar size="sm">
-              <AvatarImage
-                src={currentUser?.image ?? undefined}
-                alt={currentUser?.name ?? "User"}
-              />
-              <AvatarFallback>
-                {getInitials(currentUser?.name ?? "User")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-              <p className="truncate text-sm font-medium">
-                {currentUser?.name ?? "Workspace user"}
-              </p>
-              <p className="text-muted-foreground truncate text-xs">
-                {currentUser?.email ?? "Signed in"}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Sign out"
-              onClick={() => auth.logout("/")}
-              className="group-data-[collapsible=icon]:hidden"
-            >
-              <LogOut className="size-4" />
-            </Button>
-          </div>
+          <NavUser
+            user={{ name: currentUser?.name ?? "Workspace user", email: currentUser?.email ?? "", avatar: currentUser?.image ?? undefined }}
+            auth={auth}
+            type="sidebar"
+            side="right"
+            size="lg"
+            nav={{ main: tertiary, secondary: [] }}
+          />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>

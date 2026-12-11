@@ -1,28 +1,24 @@
 import { CrudError } from "@/database/crud"
 import { workerGrantSchema } from "@/schemas/platform"
 import {
-  oauthAudience,
-  oauthResourceAudience,
+  appUrl,
   authUrl,
   isProduction,
-  oauthDiscoveryAudience,
-  oauthInsightAudience,
-  oauthMediaAudience,
-  oauthNotifyAudience,
   oauthClientId,
   oauthClientSecret,
 } from "@/utils/environment"
-import { fetcher } from "@/utils/fetcher"
+import { requester } from "@gorth-com/structure/utils/requester"
 import { clientCredentialsTokenRequest } from "better-auth/oauth2"
 import "server-only"
+import { resolvePlatformOrigin } from "@/services/platform-service"
 
 const registry = {
-  resource: oauthResourceAudience,
-  notification: oauthNotifyAudience,
-  discovery: oauthDiscoveryAudience,
-  media: oauthMediaAudience,
-  insight: oauthInsightAudience,
-}
+  resource: "resource",
+  notification: "notification",
+  discovery: "discovery",
+  media: "media",
+  insight: "insight",
+} as const
 export type BackendDomain = keyof typeof registry | "task"
 const scopes: Record<BackendDomain, string> = {
   task: "task:dispatch",
@@ -33,7 +29,7 @@ const scopes: Record<BackendDomain, string> = {
   insight: "task:insight:publish",
 }
 const tokens = new Map<string, { token: string; expires: number }>()
-const tokenRequests = new Map<BackendDomain, Promise<string>>()
+const tokenRequests = new Map<string, Promise<string>>()
 export function rawTrustedPlatformOrigin(raw: string) {
   let url: URL
   try {
@@ -63,9 +59,9 @@ export function rawTrustedPlatformOrigin(raw: string) {
     )
   return url.origin
 }
-export async function rawGetBackendAccessToken(domain: BackendDomain) {
+export async function rawGetBackendAccessToken(domain: BackendDomain, serviceOrigin?: string) {
   const resource = rawTrustedPlatformOrigin(
-    domain === "task" ? oauthAudience : registry[domain]
+    domain === "task" ? appUrl : serviceOrigin ?? await resolvePlatformOrigin(registry[domain]) ?? ""
   )
   if (!oauthClientId || !oauthClientSecret)
     throw new CrudError(
@@ -73,16 +69,17 @@ export async function rawGetBackendAccessToken(domain: BackendDomain) {
       "worker_not_configured",
       "Backend OAuth client is not configured"
     )
-  const cached = tokens.get(domain)
+  const key = domain + ":" + resource
+  const cached = tokens.get(key)
   if (cached && cached.expires > Date.now() + 30000) return cached.token
-  const existing = tokenRequests.get(domain)
+  const existing = tokenRequests.get(key)
   if (existing) return existing
   const request = requestWorkerToken(domain, resource)
-  tokenRequests.set(domain, request)
+  tokenRequests.set(key, request)
   try {
     return await request
   } finally {
-    tokenRequests.delete(domain)
+    tokenRequests.delete(key)
   }
 }
 async function requestWorkerToken(domain: BackendDomain, resource: string) {
@@ -99,7 +96,7 @@ async function requestWorkerToken(domain: BackendDomain, resource: string) {
       scope: scopes[domain],
       resource,
     })
-    const response = await fetcher({
+    const response = await requester({
       url: endpoint,
       method: "POST",
       body: request.body,
@@ -109,7 +106,7 @@ async function requestWorkerToken(domain: BackendDomain, resource: string) {
       cache: "no-store",
     })
     const result = workerGrantSchema.parse(response.data)
-    tokens.set(domain, {
+    tokens.set(domain + ":" + resource, {
       token: result.access_token,
       expires: Date.now() + result.expires_in * 1000,
     })
@@ -125,7 +122,7 @@ export async function rawPlatformRequest<T>(
   body?: unknown,
   accessToken?: string
 ) {
-  const url = new URL(rawTrustedPlatformOrigin(registry[domain]))
+  const url = new URL(rawTrustedPlatformOrigin(await resolvePlatformOrigin(registry[domain]) ?? ""))
   if (
     !path.startsWith(`/${domain}/`) ||
     path.startsWith("//") ||
@@ -135,21 +132,21 @@ export async function rawPlatformRequest<T>(
   url.pathname = path
   if (!url.pathname.startsWith(`/${domain}/`))
     throw new CrudError(400, "invalid_platform_path", "Invalid platform path")
-  const response = await fetcher<T>({
+  const response = await requester<T>({
     url,
     method,
     body,
     headers: {
-      Authorization: `Bearer ${accessToken ?? (await rawGetBackendAccessToken(domain))}`,
+      Authorization: `Bearer ${accessToken ?? (await rawGetBackendAccessToken(domain, url.origin))}`,
       Accept: "application/json",
       "Content-Type": "application/json",
     },
     cache: "no-store",
     redirect: "error",
     timeout: accessToken ? 15000 : 5000,
-    validateStatus: () => true,
+    acceptStatus: () => true,
   })
-  if (response.status === 401 && !accessToken) tokens.delete(domain)
+  if (response.status === 401 && !accessToken) tokens.delete(domain + ":" + url.origin)
   if (response.status < 200 || response.status >= 300)
     throw new CrudError(
       response.status >= 500 ? 503 : response.status,

@@ -1,7 +1,6 @@
-import type { Context } from "hono"
 import { CrudError } from "@/database/crud"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import {
   createCommentSchema,
   createFavoriteSchema,
@@ -23,7 +22,7 @@ import {
   rawAuthorizePageResources as authorizePageResourcesServices,
 } from "@/services/resource-policy"
 
-function accessToken(context: Context<ApiEnv>) {
+function accessToken(context: Event) {
   const token = context.get("appCredentials")?.accessToken
   if (!token)
     throw new CrudError(
@@ -34,7 +33,7 @@ function accessToken(context: Context<ApiEnv>) {
   return token
 }
 export async function actAuthorizePageResource(
-  context: Context<ApiEnv>
+  context: Event
 ) {
   const { access } = resourceAuthorizationSchema.parse(context.req.query())
   const result = await authorizePageResourceServices(
@@ -45,7 +44,7 @@ export async function actAuthorizePageResource(
   )
   return context.json(result)
 }
-export async function actListPageComments(context: Context<ApiEnv>) {
+export async function actListPageComments(context: Event) {
   const { pageId } = pageResourceQuerySchema.parse(context.req.query())
   return context.json(
     await listPageCommentsServices(
@@ -55,7 +54,7 @@ export async function actListPageComments(context: Context<ApiEnv>) {
     )
   )
 }
-export async function actCreatePageComment(context: Context<ApiEnv>) {
+export async function actCreatePageComment(context: Event) {
   return context.json(
     {
       data: await createPageCommentServices(
@@ -67,7 +66,7 @@ export async function actCreatePageComment(context: Context<ApiEnv>) {
     201
   )
 }
-export async function actDeletePageComment(context: Context<ApiEnv>) {
+export async function actDeletePageComment(context: Event) {
   const { pageId } = pageResourceQuerySchema.parse(context.req.query())
   return context.json({
     data: await deletePageCommentServices(
@@ -78,7 +77,7 @@ export async function actDeletePageComment(context: Context<ApiEnv>) {
     ),
   })
 }
-export async function actListFavorites(context: Context<ApiEnv>) {
+export async function actListFavorites(context: Event) {
   return context.json(
     await listFavoritesServices(
       await resolveActor(context),
@@ -86,7 +85,7 @@ export async function actListFavorites(context: Context<ApiEnv>) {
     )
   )
 }
-export async function actCreateFavorite(context: Context<ApiEnv>) {
+export async function actCreateFavorite(context: Event) {
   return context.json(
     {
       data: await createFavoriteServices(
@@ -98,7 +97,7 @@ export async function actCreateFavorite(context: Context<ApiEnv>) {
     201
   )
 }
-export async function actDeleteFavorite(context: Context<ApiEnv>) {
+export async function actDeleteFavorite(context: Event) {
   return context.json({
     data: await deleteFavoriteServices(
       await resolveActor(context),
@@ -110,7 +109,7 @@ export async function actDeleteFavorite(context: Context<ApiEnv>) {
 }
 
 export async function actAuthorizePageResources(
-  context: Context<ApiEnv>
+  context: Event
 ) {
   const { ids } = resourceBatchAuthorizationSchema.parse(context.req.query())
   return context.json(

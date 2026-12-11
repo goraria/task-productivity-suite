@@ -1,10 +1,9 @@
 import { recordQuerySchema } from "@/schemas/productivity"
 import { rawListDatabaseRecords as listDatabaseRecordsServices } from "@/models/page"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { z } from "@gorth-com/structure/cores/zod"
-import type { Context } from "hono"
-export async function actListDatabaseRecords(context: Context<ApiEnv>) {
+export async function actListDatabaseRecords(context: Event) {
   return context.json(
     await listDatabaseRecordsServices(
       await resolveActor(context),

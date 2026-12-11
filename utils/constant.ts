@@ -1,6 +1,8 @@
 import {
-  BadgeCheck,
   Bolt,
+  LayoutDashboard,
+  Globe,
+  Server,
   Clock,
   Download,
   History,
@@ -16,7 +18,8 @@ import {
   SportShoe,
   SquareUser,
   ThumbsUp,
-} from "@gorth-com/primitive/cores/lucide"
+} from "@gorth-com/primitive/cores/lucide";
+import { secondary, serviceSettingsNavigation, tertiary } from "@/utils/settings-navigation";
 
 export const appGlobal = { name: "GorTou" }
 
@@ -153,18 +156,7 @@ export const mainSidebar = {
       icon: SportShoe,
     },
   ],
-  navDropdown: [
-    {
-      title: "Account",
-      url: "/account",
-      icon: BadgeCheck,
-    },
-    {
-      title: "Settings",
-      url: "/setting",
-      icon: Bolt,
-    },
-  ],
+  navDropdown: tertiary,
   navSignal: [
     {
       title: "Sign In",
@@ -178,3 +170,30 @@ export const mainSidebar = {
     },
   ],
 }
+
+export const dashboardSidebar = {
+  brand: { name: appGlobal.name, logo: "/brand/sidebar.svg" },
+  navSecondary: secondary,
+  navDropdown: tertiary,
+  navSignal: [],
+  projects: [],
+};
+
+export const roleSidebars = {
+  user: { ...dashboardSidebar, navMain: [{ title: "Dashboard", url: "/user", icon: LayoutDashboard }] },
+  vice: { ...dashboardSidebar, navMain: [{ title: "Dashboard", url: "/vice", icon: LayoutDashboard }] },
+};
+
+export const adminSidebar = {
+  ...dashboardSidebar,
+  navMain: [
+    { title: "Administration", url: "/admin", icon: LayoutDashboard },
+    { title: "External origins", url: "/admin/external-origin", icon: Globe },
+    { title: "Services", url: "/admin/service", icon: Server },
+  ],
+};
+
+export const settingsSidebar = {
+  ...dashboardSidebar,
+  navMain: [{ title: "General", url: "/settings", icon: Bolt }, ...serviceSettingsNavigation],
+};

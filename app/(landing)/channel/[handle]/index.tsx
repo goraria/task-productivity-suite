@@ -33,15 +33,9 @@ import {
 import Background from "@gorth-com/primitive/assets/background/profile-banner.png"
 import Waddles from "@gorth-com/primitive/assets/avatar/waddles.jpeg"
 import { cn } from "@gorth-com/primitive/cores/cn"
+import { channelTabs } from "@/utils/renderer"
 
-const channelTabs = [
-  { id: "home", label: "Home" },
-  { id: "videos", label: "Videos" },
-  { id: "shorts", label: "Shorts" },
-  { id: "playlists", label: "Playlists" },
-  { id: "community", label: "Community" },
-  { id: "about", label: "About" },
-]
+
 
 export default function ProfilePage() {
   const [isSubscribed, setIsSubscribed] = useState(false)

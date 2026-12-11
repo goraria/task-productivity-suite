@@ -1,4 +1,5 @@
 "use client"
+import { DocumentShareForm } from "@/components/form/document-share"
 import { DocumentPresence } from "@/components/productivity/document-presence"
 import type { WorkspaceDirectory } from "@/components/productivity/member-management"
 import { useEditorDraft } from "@/hooks/use-editor-draft"
@@ -13,7 +14,7 @@ import {
 } from "@/queries/documents"
 import { useAttachmentBuckets } from "@/queries/media-buckets"
 import { platformMutation, usePlatformQuery } from "@/queries/platform"
-import { caller } from "@/utils/caller"
+import { fetcher } from "@/utils/fetcher"
 import {
   moveBlockIds,
   readBlockDraft,
@@ -259,8 +260,6 @@ export function PageEditor({ pageId }: PageEditorProps) {
     undefined,
     Boolean(pageQuery.data?.workspaceId)
   )
-  const [grantUser, setGrantUser] = useState("")
-  const [grantLevel, setGrantLevel] = useState("view")
   const [operationError, setOperationError] = useState("")
   const [comment, setComment] = useState("")
   const bucketsQuery = useAttachmentBuckets()
@@ -873,7 +872,7 @@ export function PageEditor({ pageId }: PageEditorProps) {
                           )
                           const current =
                             revision.entityType === "block" && !block
-                              ? await caller<{ data: { version: number } }>({
+                              ? await fetcher<{ data: { version: number } }>({
                                   url: `/task/block/${revision.entityId}`,
                                   method: "GET",
                                   unwrapData: false,
@@ -922,71 +921,30 @@ export function PageEditor({ pageId }: PageEditorProps) {
               <p className="text-sm text-destructive" role="alert">
                 {operationError}
               </p>
-              <form
-                className="space-y-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  setOperationError("")
-                  void attempt(async () => {
-                    const existing = permissions.find(
-                      (rule) =>
-                        rule.subjectType === "user" &&
-                        rule.subjectId === grantUser
+              <DocumentShareForm
+                key={page.id}
+                members={(directory.data?.data.members ?? []).filter((member) => member.status === "active")}
+                disabled={!canManage || createPermissionState.isLoading}
+                onGrant={async ({ subjectId, level }) => {
+                  await attempt(async () => {
+                    const existing = permissions.find((rule) =>
+                      rule.subjectType === "user" && rule.subjectId === subjectId
                     )
                     if (existing) {
-                      await platformMutation(
-                        `/task/permission/${existing.id}`,
-                        { level: grantLevel },
-                        "PATCH"
-                      )
+                      await platformMutation(`/task/permission/${existing.id}`, { level }, "PATCH")
                       await permissionsQuery.refetch()
-                    } else
+                    } else {
                       await createPermission({
                         workspaceId: page.workspaceId,
                         pageId: page.id,
                         subjectType: "user",
-                        subjectId: grantUser,
-                        level: grantLevel as
-                          "view" | "comment" | "edit" | "full_access",
+                        subjectId,
+                        level,
                       }).unwrap()
+                    }
                   })
                 }}
-              >
-                <select
-                  required
-                  aria-label="Share with member"
-                  value={grantUser}
-                  onChange={(event) => setGrantUser(event.target.value)}
-                  className="h-9 w-full rounded-md border bg-background px-3"
-                >
-                  <option value="">Choose member</option>
-                  {directory.data?.data.members
-                    .filter((member) => member.status === "active")
-                    .map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.name}
-                      </option>
-                    ))}
-                </select>
-                <select
-                  aria-label="Access level"
-                  value={grantLevel}
-                  onChange={(event) => setGrantLevel(event.target.value)}
-                  className="h-9 w-full rounded-md border bg-background px-3"
-                >
-                  {["view", "comment", "edit", "full_access"].map((level) => (
-                    <option key={level}>{level}</option>
-                  ))}
-                </select>
-                <Button
-                  disabled={
-                    !canManage || !grantUser || createPermissionState.isLoading
-                  }
-                  type="submit"
-                >
-                  Grant access
-                </Button>
-              </form>
+              />
               <Button
                 disabled={!canManage}
                 variant="outline"

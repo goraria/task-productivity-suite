@@ -7,9 +7,8 @@ import {
   rawUpdateDatabaseView as updateDatabaseViewServices,
 } from "@/models/database-view"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListDatabaseViews(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListDatabaseViews(context: Event) {
   try {
     return context.json(
       await listDatabaseViewsServices(
@@ -22,7 +21,7 @@ export async function actListDatabaseViews(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetDatabaseView(context: Context<ApiEnv>) {
+export async function actGetDatabaseView(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetDatabaseView(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateDatabaseView(context: Context<ApiEnv>) {
+export async function actCreateDatabaseView(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreateDatabaseView(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateDatabaseView(context: Context<ApiEnv>) {
+export async function actUpdateDatabaseView(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdateDatabaseView(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteDatabaseView(context: Context<ApiEnv>) {
+export async function actDeleteDatabaseView(context: Event) {
   try {
     return context.json(
       {

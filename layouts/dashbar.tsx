@@ -1,3 +1,4 @@
+import { tertiary } from "@/utils/settings-navigation";
 import { useAuth } from "@/hooks/use-auth"
 import { useUser } from "@/hooks/use-user"
 import { SidebarTrigger } from "@gorth-com/primitive/custom/sidebar"
@@ -7,7 +8,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@gorth-com/primitive/default/tooltip"
-import { ModeSwitcher } from "@gorth-com/primitive/element/mode-toggle"
 import { Dashbar as Container } from "@gorth-com/primitive/layouts/dashbar"
 import { AppBrand } from "@/components/app-brand"
 import Link from "next/link"
@@ -19,7 +19,7 @@ export function Dashbar() {
     <Container
       user={user ?? { name: "Visitor", email: "", avatar: "" }}
       auth={auth}
-      nav={{ main: [], secondary: [], navigation: [] }}
+      nav={{ main: tertiary, secondary: [], navigation: [] }}
       left={
         <>
           <Tooltip>
@@ -40,11 +40,6 @@ export function Dashbar() {
               <AppBrand />
             </Link>
           </div>
-        </>
-      }
-      right={
-        <>
-          <ModeSwitcher />
         </>
       }
     />

@@ -10,7 +10,7 @@ import {
   workspaceMembersTable,
   workspacesTable,
 } from "@/database/schema"
-import { resourcePolicyGrantsQuery } from "@/schemas/resource-policy-sync"
+import { rawResourcePolicyGrants } from "@/models/resource-policy-outbox"
 import { rawCreateBlock, rawUpdateBlock } from "@/models/block"
 import {
   rawCreateDatabaseProperty,
@@ -657,11 +657,7 @@ describe("Task domain against the explicitly authorized cloud database", () => {
       subjectId: ids.guest,
       level: "comment",
     })
-    const before = await database.execute<{
-      pageId: string
-      subject: string
-      comment: boolean
-    }>(resourcePolicyGrantsQuery)
+    const before = await rawResourcePolicyGrants(database)
     expect(
       before.find(
         (row) =>
@@ -669,11 +665,7 @@ describe("Task domain against the explicitly authorized cloud database", () => {
       )
     ).toMatchObject({ comment: true })
     await rawDeletePermission(actor("owner"), { id: grant.id })
-    const after = await database.execute<{
-      pageId: string
-      subject: string
-      comment: boolean
-    }>(resourcePolicyGrantsQuery)
+    const after = await rawResourcePolicyGrants(database)
     expect(
       after.find(
         (row) =>

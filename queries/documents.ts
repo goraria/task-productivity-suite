@@ -2,11 +2,11 @@
 import { useAuth } from "@/hooks/use-auth"
 import { productivityKeys } from "@/queries/productivity"
 import {
-  createMutationService,
-  createQueryService,
+  createMutation,
+  createQuery,
   defineMutation,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 interface Revision {
   id: string
   entityId: string
@@ -15,13 +15,13 @@ interface Revision {
   createdAt: string
   snapshot: Record<string, unknown>
 }
-const revisions = createQueryService(
+const revisions = createQuery(
   defineQuery<Revision[], { id: string; offset: number; subject?: string }>({
     queryKey: (input) => [...productivityKeys.resource("revision"), input],
     query: ({ id, offset }) => ({
       url: `/internal/task/document/${id}/revision`,
       method: "GET",
-      params: { limit: 20, offset },
+      query: { limit: 20, offset },
     }),
     queryOptions: ({ id, subject }) => ({ enabled: Boolean(id && subject) }),
   })
@@ -29,7 +29,7 @@ const revisions = createQueryService(
 export function useDocumentRevisions(id: string, offset = 0) {
   return revisions({ id, offset, subject: useAuth().account?.id })
 }
-export const useRestoreRevision = createMutationService(
+export const useRestoreRevision = createMutation(
   defineMutation<unknown, { id: string; revisionId: string; version: number }>({
     query: ({ id, ...body }) => ({
       url: `/internal/task/document/${id}/restore`,
@@ -43,7 +43,7 @@ export const useRestoreRevision = createMutationService(
     ],
   })
 )
-export const useReorderBlocks = createMutationService(
+export const useReorderBlocks = createMutation(
   defineMutation<unknown, { id: string; ids: string[] }>({
     query: ({ id, ids }) => ({
       url: `/internal/task/document/${id}/reorder`,
@@ -53,7 +53,7 @@ export const useReorderBlocks = createMutationService(
     invalidates: [productivityKeys.resource("block")],
   })
 )
-export const useDocumentPublication = createMutationService(
+export const useDocumentPublication = createMutation(
   defineMutation<unknown, { id: string; published: boolean }>({
     query: ({ id, published }) => ({
       url: `/internal/task/document/${id}/publication`,
@@ -66,7 +66,7 @@ export const useDocumentPublication = createMutationService(
     ],
   })
 )
-export const useImportDocument = createMutationService(
+export const useImportDocument = createMutation(
   defineMutation<
     { id: string },
     {

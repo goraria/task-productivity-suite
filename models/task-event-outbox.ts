@@ -1,35 +1,32 @@
 import { getDatabase } from "@/database"
 import { pageScope, assertAccess } from "@/database/authorization"
 import { CrudError, type CrudActor } from "@/database/crud"
-import { pagesTable, taskEventsTable, userTable, workItemsTable } from "@/database/schema"
+import { pagesTable, permissionsTable, taskEventsTable, userTable, workItemsTable } from "@/database/schema"
+import { rawPageHasArchivedAncestor } from "@/models/page"
 import { rawApplyTaskAutomations } from "@/services/automation"
 import { rawPlatformRequest } from "@/services/platform-client"
 import { appUrl } from "@/utils/environment"
-import { and, eq, sql, desc, isNull, lte, or } from "drizzle-orm"
+import { and, eq, sql, desc, exists, inArray, isNull, lt, lte, or } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import "server-only"
 
 async function dispatchTaskEventBatch(workspaceId?: string) {
   const database = getDatabase()
   const leaseToken = randomUUID()
-  const jobs = await database.execute<{
-    id: string
-    workspaceId: string
-    pageId: string | null
-    actorId: string | null
-    type: string
-    payload: Record<string, unknown>
-    attempts: number
-    occurredAt: string
-  }>(sql`
-    update task_event_outbox set lease_token = ${leaseToken}::uuid,
-      lease_until = clock_timestamp() + interval '90 seconds', attempts = attempts + 1
-    where id in (select id from task_event_outbox where delivered_at is null and attempts < 20
-      ${workspaceId ? sql`and workspace_id = ${workspaceId}::uuid` : sql``}
-      and available_at <= clock_timestamp() and (lease_until is null or lease_until <= clock_timestamp())
-      order by case when type like 'issue.%' then 0 else 1 end,created_at,id limit 3 for update skip locked)
-    returning id, workspace_id as "workspaceId", page_id as "pageId", actor_id as "actorId", type, payload, attempts, created_at as "occurredAt"
-  `)
+  const events = taskEventsTable
+  const picked = database.select({ id: events.id }).from(events).where(and(
+    isNull(events.deliveredAt), lt(events.attempts, 20),
+    workspaceId ? eq(events.workspaceId, workspaceId) : undefined,
+    lte(events.availableAt, sql`clock_timestamp()`),
+    or(isNull(events.leaseUntil), lte(events.leaseUntil, sql`clock_timestamp()`)),
+  )).orderBy(sql`case when ${events.type} like 'issue.%' then 0 else 1 end`, events.createdAt, events.id)
+    .limit(3).for("update", { skipLocked: true })
+  const jobs = await database.update(events).set({ leaseToken, leaseUntil: sql`clock_timestamp()+interval '90 seconds'`,
+    attempts: sql`${events.attempts}+1` }).where(inArray(events.id, picked)).returning({
+    id: events.id, workspaceId: events.workspaceId, pageId: events.pageId, actorId: events.actorId,
+    type: events.type, payload: sql<Record<string, unknown>>`${events.payload}`, attempts: events.attempts,
+    occurredAt: sql<string>`${events.createdAt}::text`,
+  })
   let delivered = 0
   let failed = 0
   await Promise.allSettled(
@@ -59,22 +56,16 @@ async function dispatchTaskEventBatch(workspaceId?: string) {
         if (job.pageId) {
           // One SQL snapshot pairs current publication state with its newest durable
           // sequence/UUID. Retrying an old job never reuses its id for changed data.
-          const [snapshot] = await database.execute<{
-            eventId: string
-            sequence: string
-            title: string | null
-            updatedAt: string | null
-            published: boolean
-          }>(sql`
-          select event.id as "eventId", event.sequence, p.title, to_char(p.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as "updatedAt",
-            coalesce(p.is_published and not p.is_archived and exists(select 1 from permission g where g.page_id=p.id and g.subject_type='public' and g.level='view')
-              and not exists(with recursive ancestors as (
-                select id,parent_page_id,is_archived from page where id=p.id
-                union select a.id,a.parent_page_id,a.is_archived from page a join ancestors b on a.id=b.parent_page_id
-              ) select 1 from ancestors where is_archived),false) as published
-          from task_event_outbox event left join page p on p.id=event.page_id
-          where event.page_id=${job.pageId}::uuid order by event.sequence desc limit 1
-        `)
+          const publicGrant = database.select({ pageId: permissionsTable.pageId }).from(permissionsTable).where(and(
+            eq(permissionsTable.pageId, pagesTable.id), eq(permissionsTable.subjectType, "public"), eq(permissionsTable.level, "view"),
+          ))
+          const [snapshot] = await database.select({
+            eventId: events.id, sequence: events.sequence, title: pagesTable.title,
+            updatedAt: sql<string | null>`to_char(${pagesTable.updatedAt},'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+            published: sql<boolean>`coalesce(${pagesTable.isPublished} and not ${pagesTable.isArchived}
+              and ${exists(publicGrant)} and not ${rawPageHasArchivedAncestor(database, pagesTable.id)},false)`,
+          }).from(events).leftJoin(pagesTable, eq(pagesTable.id, events.pageId))
+            .where(eq(events.pageId, job.pageId)).orderBy(desc(events.sequence)).limit(1)
           if (snapshot)
             operations.push(() =>
               rawPlatformRequest("discovery", "/discovery/sync", "POST", [

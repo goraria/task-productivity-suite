@@ -39,6 +39,34 @@ export const sprintActionSchema = z.object({
   action: z.enum(["start", "complete"]),
 })
 export const dependencySchema = z.object({ dependsOnId: z.uuid() })
+
+export const issueFormSchema = z.object({
+  title: issueSchema.shape.title,
+  kind: issueSchema.shape.kind.unwrap(),
+  priority: issueSchema.shape.priority.unwrap(),
+  assigneeId: z.union([z.literal(""), z.uuid()]),
+})
+
+const optionalSprintDate = z.union([z.literal(""), z.iso.date()])
+export const sprintFormSchema = z
+  .object({
+    name: sprintSchema.shape.name,
+    startsAt: optionalSprintDate,
+    endsAt: optionalSprintDate,
+  })
+  .refine(({ startsAt, endsAt }) => !startsAt || !endsAt || endsAt > startsAt, {
+    path: ["endsAt"],
+    message: "Sprint end must follow start",
+  })
+
+export const dependencyFormSchema = dependencySchema
+  .extend({
+    issueId: z.uuid("Choose an issue."),
+  })
+  .refine(({ issueId, dependsOnId }) => issueId !== dependsOnId, {
+    path: ["dependsOnId"],
+    message: "Choose a different issue.",
+  })
 export type IssueInput = z.infer<typeof issueSchema>
 export type IssueUpdateInput = z.infer<typeof issueUpdateSchema>
 export type SprintInput = z.infer<typeof sprintSchema>

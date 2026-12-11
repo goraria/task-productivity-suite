@@ -4,10 +4,9 @@ import {
   rawWorkspaceDelivery as workspaceDeliveryServices,
 } from "@/models/task-event-outbox"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { z } from "@gorth-com/structure/cores/zod"
-import type { Context } from "hono"
-export async function actWorkspaceDelivery(context: Context<ApiEnv>) {
+export async function actWorkspaceDelivery(context: Event) {
   const query = listQuerySchema.parse(context.req.query())
   return context.json(
     await workspaceDeliveryServices(
@@ -20,7 +19,7 @@ export async function actWorkspaceDelivery(context: Context<ApiEnv>) {
   )
 }
 export async function actRetryWorkspaceDelivery(
-  context: Context<ApiEnv>
+  context: Event
 ) {
   return context.json(
     {

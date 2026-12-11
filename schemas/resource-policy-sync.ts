@@ -1,6 +1,4 @@
-import { pageLevel, pageScope } from "@/database/authorization"
 import { z } from "@gorth-com/structure/cores/zod"
-import { sql } from "drizzle-orm"
 
 export const resourcePolicySnapshotSchema = z
   .object({
@@ -28,13 +26,3 @@ export const resourcePolicySnapshotSchema = z
       .max(20_000),
   })
   .strict()
-
-export const resourcePolicyGrantsQuery = sql`
-  select p.id::text as "pageId", u.external_user_id as subject,
-    (u.role in ('admin','master') or ${pageLevel(sql`p.id`, { userId: sql`u.id`, isAdmin: false })} >= 2) as comment
-  from page p cross join "user" u
-  where p.is_archived = false and u.status = 'active' and u.sso_status = 'active'
-    and u.deleted_at is null and not (u.banned_at is not null and (u.ban_expires is null or u.ban_expires > transaction_timestamp()))
-    and (u.role in ('admin','master') or ${pageScope(sql`p.id`, { userId: sql`u.id`, isAdmin: false })})
-  order by p.id, u.external_user_id limit 20001
-`

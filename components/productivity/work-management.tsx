@@ -1,4 +1,5 @@
 "use client"
+import { DependencyForm, IssueForm, SprintForm } from "@/components/form/work-management"
 import type { WorkspaceDirectory } from "@/components/productivity/member-management"
 import { useWorkspace } from "@/providers/workspace"
 import { issueStatuses } from "@/schemas/work-management"
@@ -13,6 +14,23 @@ import {
 import { Button } from "@gorth-com/primitive/custom/button"
 import { DataTable } from "@gorth-com/primitive/custom/data-table"
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@gorth-com/primitive/custom/tabs"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@gorth-com/primitive/default/alert-dialog"
+import {
   Card,
   CardContent,
   CardHeader,
@@ -26,8 +44,6 @@ export function WorkManagement() {
   const { currentWorkspace } = useWorkspace()
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState("")
-  const [sprintStart, setSprintStart] = useState("")
-  const [sprintEnd, setSprintEnd] = useState("")
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
   const query = useIssues({
     workspaceId: currentWorkspace?.id ?? "",
@@ -55,13 +71,10 @@ export function WorkManagement() {
   )
   const [createIssue, createState] = useCreateIssue()
   const [updateIssue] = useUpdateIssue()
-  const [title, setTitle] = useState("")
-  const [priority, setPriority] = useState("medium")
-  const [kind, setKind] = useState("task")
-  const [assignee, setAssignee] = useState("")
-  const [sprintName, setSprintName] = useState("")
-  const [dependency, setDependency] = useState("")
   const [selectedIssue, setSelectedIssue] = useState("")
+  const [dependencyToRemove, setDependencyToRemove] = useState<string | null>(
+    null
+  )
   const dependencies = usePlatformQuery<{
     data: { dependsOnId: string; title: string; status: string }[]
   }>(
@@ -74,8 +87,10 @@ export function WorkManagement() {
     setError("")
     try {
       await operation()
+      return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Operation failed")
+      return false
     }
   }
   const change = (issue: Issue, value: Partial<Issue>) =>
@@ -231,12 +246,20 @@ export function WorkManagement() {
   if (!currentWorkspace)
     return <p className="p-6">Choose or create a workspace.</p>
   return (
-    <main className="space-y-6 p-6">
+    <main className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 p-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Work management
+        </h1>
+        <p className="text-sm text-muted-foreground">{currentWorkspace.name}</p>
+      </header>
       <div className="grid gap-3 sm:grid-cols-3">
         {report.data?.data.map((item) => (
           <Card key={item.status}>
             <CardHeader>
-              <CardTitle>{item.status}</CardTitle>
+              <CardTitle className="capitalize">
+                {item.status.replaceAll("_", " ")}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {item.issues} issues · {item.points} points
@@ -244,264 +267,198 @@ export function WorkManagement() {
           </Card>
         ))}
       </div>
-      <form
-        className="flex flex-wrap gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void attempt(async () => {
-            await createIssue({
-              workspaceId: currentWorkspace.id,
-              title,
-              kind,
-              priority,
-              assigneeId: assignee || null,
-            }).unwrap()
-            setTitle("")
-            await report.refetch()
-          })
-        }}
-      >
-        <Input
-          required
-          aria-label="Issue title"
-          placeholder="What needs to be done?"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          className="max-w-sm"
-        />
-        <select
-          aria-label="Issue type"
-          value={kind}
-          onChange={(event) => setKind(event.target.value)}
-          className="rounded-md border bg-background px-3"
-        >
-          {["task", "bug", "story", "epic"].map((value) => (
-            <option key={value}>{value}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Priority"
-          value={priority}
-          onChange={(event) => setPriority(event.target.value)}
-          className="rounded-md border bg-background px-3"
-        >
-          {["low", "medium", "high", "urgent"].map((value) => (
-            <option key={value}>{value}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Assignee"
-          value={assignee}
-          onChange={(event) => setAssignee(event.target.value)}
-          className="h-9 rounded-md border bg-background px-3"
-        >
-          <option value="">Unassigned</option>
-          {directory.data?.data.members
-            .filter((member) => member.status === "active")
-            .map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-        </select>
-        <Button type="submit" disabled={!title.trim() || createState.isLoading}>
-          Create issue
-        </Button>
-      </form>
-      <p role="alert" className="text-sm text-destructive">
-        {error || (query.isError ? "Unable to load issues. Retry below." : "")}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Input
-          value={search}
-          aria-label="Search issues"
-          placeholder="Search issues…"
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPagination((value) => ({ ...value, pageIndex: 0 }))
-          }}
-          className="max-w-sm"
-        />
-        <select
-          aria-label="Filter issue status"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
-            setPagination((value) => ({ ...value, pageIndex: 0 }))
-          }}
-          className="h-9 rounded-md border bg-background px-3"
-        >
-          <option value="">All statuses</option>
-          {issueStatuses.map((value) => (
-            <option key={value}>{value}</option>
-          ))}
-        </select>
-      </div>
-      <DataTable<Issue>
-        nav={{
-          name: "Issues",
-          description: "Backlog, workflow and sprint planning",
-        }}
-        columns={columns}
-        data={query.data?.data ?? []}
-        rowCount={query.data?.pagination.total ?? 0}
-        pagination={pagination}
-        onPaginationChange={setPagination}
-        loading={query.isLoading}
-        getRowId={(row) => row.pageId}
-        onReload={() => void query.refetch()}
-      />
-      <Card>
-        <CardHeader>
-          <CardTitle>Sprints</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void attempt(async () => {
-                await platformMutation("/task/sprint", {
-                  workspaceId: currentWorkspace.id,
-                  name: sprintName,
-                  startsAt: sprintStart || undefined,
-                  endsAt: sprintEnd || undefined,
-                })
-                setSprintName("")
-                await sprints.refetch()
-              })
-            }}
-          >
+      {(error || query.isError) && (
+        <p role="alert" className="text-sm text-destructive">
+          {error || "Unable to load issues. Retry below."}
+        </p>
+      )}
+      <Tabs defaultValue="issues" className="gap-4">
+        <TabsList aria-label="Work management" className="max-w-full flex-wrap">
+          <TabsTrigger value="issues">Issues</TabsTrigger>
+          <TabsTrigger value="sprints">Sprints</TabsTrigger>
+          <TabsTrigger value="dependencies">Dependencies</TabsTrigger>
+        </TabsList>
+        <TabsContent value="issues" className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create issue</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <IssueForm
+                key={currentWorkspace.id}
+                members={(directory.data?.data.members ?? []).filter((member) => member.status === "active")}
+                pending={createState.isLoading}
+                onCreate={(value) => attempt(async () => {
+                  await createIssue({
+                    workspaceId: currentWorkspace.id,
+                    title: value.title,
+                    kind: value.kind,
+                    priority: value.priority,
+                    assigneeId: value.assigneeId || null,
+                  }).unwrap()
+                  await report.refetch()
+                })}
+              />
+            </CardContent>
+          </Card>
+          <div className="flex flex-wrap gap-2">
             <Input
-              required
-              aria-label="Sprint name"
-              placeholder="New sprint"
-              value={sprintName}
-              onChange={(event) => setSprintName(event.target.value)}
+              value={search}
+              aria-label="Search issues"
+              placeholder="Search issues…"
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setPagination((value) => ({ ...value, pageIndex: 0 }))
+              }}
+              className="max-w-sm"
             />
-            <Input
-              type="date"
-              aria-label="Sprint start"
-              value={sprintStart}
-              onChange={(event) => setSprintStart(event.target.value)}
-            />
-            <Input
-              type="date"
-              aria-label="Sprint end"
-              value={sprintEnd}
-              onChange={(event) => setSprintEnd(event.target.value)}
-            />
-            <Button type="submit">Create sprint</Button>
-          </form>
-          {sprints.data?.data.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between rounded-md border p-3"
-            >
-              <span>
-                {item.name} · {item.status}
-              </span>
-              {item.status !== "completed" && (
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    void attempt(async () => {
-                      await platformMutation(
-                        `/task/sprint/${item.id}/transition`,
-                        {
-                          action:
-                            item.status === "planned" ? "start" : "complete",
-                        }
-                      )
-                      await sprints.refetch()
-                      await query.refetch()
-                    })
-                  }
-                >
-                  {item.status === "planned" ? "Start" : "Complete"}
-                </Button>
-              )}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Dependencies</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="flex flex-wrap gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void attempt(async () => {
-                await platformMutation(
-                  `/task/issue/${selectedIssue}/dependency`,
-                  { dependsOnId: dependency }
-                )
-                await dependencies.refetch()
-              })
-            }}
-          >
             <select
-              required
-              aria-label="Issue"
-              value={selectedIssue}
-              onChange={(event) => setSelectedIssue(event.target.value)}
+              aria-label="Filter issue status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value)
+                setPagination((value) => ({ ...value, pageIndex: 0 }))
+              }}
               className="h-9 rounded-md border bg-background px-3"
             >
-              <option value="">Choose issue</option>
-              {query.data?.data.map((issue) => (
-                <option key={issue.pageId} value={issue.pageId}>
-                  #{issue.number} {issue.title}
-                </option>
+              <option value="">All statuses</option>
+              {issueStatuses.map((value) => (
+                <option key={value}>{value}</option>
               ))}
             </select>
-            <select
-              required
-              aria-label="Blocked by"
-              value={dependency}
-              onChange={(event) => setDependency(event.target.value)}
-              className="h-9 rounded-md border bg-background px-3"
-            >
-              <option value="">Blocked by</option>
-              {query.data?.data
-                .filter((issue) => issue.pageId !== selectedIssue)
-                .map((issue) => (
-                  <option key={issue.pageId} value={issue.pageId}>
-                    #{issue.number} {issue.title}
-                  </option>
-                ))}
-            </select>
-            <Button type="submit">Add dependency</Button>
-          </form>
-          {dependencies.data?.data.map((item) => (
-            <div
-              key={item.dependsOnId}
-              className="mt-3 flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
-            >
-              <Link href={`/document/${item.dependsOnId}`}>
-                {item.title} · {item.status}
-              </Link>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  void attempt(async () => {
-                    await platformMutation(
-                      `/task/issue/${selectedIssue}/dependency/${item.dependsOnId}`,
-                      undefined,
-                      "DELETE"
-                    )
-                    await dependencies.refetch()
-                  })
-                }
-              >
-                Remove dependency
-              </Button>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+          </div>
+          <DataTable<Issue>
+            nav={{
+              name: "Issues",
+              description: "Backlog, workflow and sprint planning",
+            }}
+            columns={columns}
+            data={query.data?.data ?? []}
+            rowCount={query.data?.pagination.total ?? 0}
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            loading={query.isLoading}
+            getRowId={(row) => row.pageId}
+            onReload={() => void query.refetch()}
+          />
+        </TabsContent>
+        <TabsContent value="sprints">
+          <Card>
+            <CardHeader>
+              <CardTitle>Sprints</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <SprintForm key={currentWorkspace.id} onCreate={(value) => attempt(async () => {
+                await platformMutation("/task/sprint", {
+                  workspaceId: currentWorkspace.id,
+                  name: value.name,
+                  startsAt: value.startsAt || undefined,
+                  endsAt: value.endsAt || undefined,
+                })
+                await sprints.refetch()
+              })} />
+              {sprints.data?.data.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between rounded-md border p-3"
+                >
+                  <span>
+                    {item.name} · {item.status}
+                  </span>
+                  {item.status !== "completed" && (
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        void attempt(async () => {
+                          await platformMutation(
+                            `/task/sprint/${item.id}/transition`,
+                            {
+                              action:
+                                item.status === "planned"
+                                  ? "start"
+                                  : "complete",
+                            }
+                          )
+                          await sprints.refetch()
+                          await query.refetch()
+                        })
+                      }
+                    >
+                      {item.status === "planned" ? "Start" : "Complete"}
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="dependencies">
+          <Card>
+            <CardHeader>
+              <CardTitle>Dependencies</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DependencyForm
+                key={currentWorkspace.id}
+                issues={query.data?.data ?? []}
+                selectedIssue={selectedIssue}
+                onSelectIssue={setSelectedIssue}
+                onAdd={({ issueId, dependsOnId }) => attempt(async () => {
+                  await platformMutation(`/task/issue/${issueId}/dependency`, { dependsOnId })
+                  await dependencies.refetch()
+                })}
+              />
+              {dependencies.data?.data.map((item) => (
+                <div
+                  key={item.dependsOnId}
+                  className="mt-3 flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
+                >
+                  <Link href={`/document/${item.dependsOnId}`}>
+                    {item.title} · {item.status}
+                  </Link>
+                  <AlertDialog
+                    open={dependencyToRemove === item.dependsOnId}
+                    onOpenChange={(open) =>
+                      setDependencyToRemove(open ? item.dependsOnId : null)
+                    }
+                  >
+                    <AlertDialogTrigger render={<Button variant="outline" />}>
+                      Remove dependency
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove dependency?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This issue will no longer depend on {item.title}.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          variant="destructive"
+                          onClick={() => {
+                            setDependencyToRemove(null)
+                            void attempt(async () => {
+                              await platformMutation(
+                                `/task/issue/${selectedIssue}/dependency/${item.dependsOnId}`,
+                                undefined,
+                                "DELETE"
+                              )
+                              await dependencies.refetch()
+                            })
+                          }}
+                        >
+                          Remove
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </main>
   )
 }

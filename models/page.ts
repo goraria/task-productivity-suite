@@ -2,12 +2,30 @@ import { getDatabase } from "@/database"
 import { CrudError, type CrudActor, type CrudListOptions, createCrudRepository, crudKey } from "@/database/crud"
 import { pagesTable, databasePropertiesTable, pagePropertyValuesTable } from "@/database/schema"
 import { eq, inArray, sql, type SQL, and } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { assertAccess, pageLevel, getAccessLevel, pageScope } from "@/database/authorization"
 import "server-only"
 import { z } from "@gorth-com/structure/cores/zod"
 import { assignActor, getWorkspaceId } from "@/database/access"
 import { rawAssertTargetAccess, rawValidateReferences } from "@/models/index"
 import { formulaQuery } from "@/utils/formula-query"
+
+export function rawPageHasArchivedAncestor(
+  database: Pick<ReturnType<typeof getDatabase>, "select" | "$with">,
+  pageId: typeof pagesTable.id,
+) {
+  const ancestor = alias(pagesTable, "ancestor_page")
+  const fields = {
+    id: sql<string>`${ancestor.id}`.as("id"),
+    parentId: sql<string | null>`${ancestor.parentPageId}`.as("parent_id"),
+    archived: sql<boolean>`${ancestor.isArchived}`.as("archived"),
+  }
+  const anchor = database.select(fields).from(ancestor).where(eq(ancestor.id, pageId))
+  const ancestry = database.$with("page_ancestry").as(anchor)
+  const traversal = anchor.union(database.select(fields).from(ancestor).innerJoin(ancestry, eq(ancestor.id, ancestry.parentId)))
+  const archived = database.select({ id: ancestry.id }).from(ancestry).where(eq(ancestry.archived, true))
+  return sql<boolean>`exists (with recursive page_ancestry as (${traversal}) ${archived})`
+}
 
 export async function rawListDatabaseRecords(
   actor: CrudActor,
@@ -32,9 +50,8 @@ export async function rawListDatabaseRecords(
   const result = await rawListPages(actor, query)
   const ids = result.data.map((page) => String(page.id))
   const levels = ids.length
-    ? await database.execute<{ id: string; level: number }>(
-        sql`select ${pagesTable.id} as id, ${pageLevel(pagesTable.id, actor)} as level from ${pagesTable} where ${inArray(pagesTable.id, ids)}`
-      )
+    ? await database.select({ id: pagesTable.id, level: pageLevel(pagesTable.id, actor) })
+      .from(pagesTable).where(inArray(pagesTable.id, ids))
     : []
   const values = ids.length
     ? await database
@@ -68,12 +85,9 @@ export async function rawListDatabaseRecords(
         )})`
       )
     }
-    const rows = await database.execute<{
-      id: string
-      values: Record<string, unknown>
-    }>(
-      sql`select ${pagesTable.id} as id, ${sql.join(objects, sql` || `)} as values from ${pagesTable} where ${inArray(pagesTable.id, ids)}`
-    )
+    const rows = await database.select({ id: pagesTable.id,
+      values: sql<Record<string, unknown>>`${sql.join(objects, sql` || `)}`,
+    }).from(pagesTable).where(inArray(pagesTable.id, ids))
     for (const row of rows) {
       const page = result.data.find((item) => item.id === row.id)!
       for (const [propertyId, value] of Object.entries(row.values))
@@ -311,20 +325,30 @@ export function rawCreatePropertyQuery(properties: Property[], actor: CrudActor)
           "Choose a relation and target property"
         )
       const linked = read(relation.id)
+      const related = alias(pagesTable, "related")
+      const relatedValue = alias(pagePropertyValuesTable, "rollup_value")
+      const scalar = sql`${relatedValue.value}->>'value'`
       const aggregate =
         config.operation === "sum"
-          ? sql`sum((rv.value->>'value')::numeric)`
+          ? sql`sum((${scalar})::numeric)`
           : config.operation === "average"
-            ? sql`avg((rv.value->>'value')::numeric)`
+            ? sql`avg((${scalar})::numeric)`
             : config.operation === "minimum"
-              ? sql`min((rv.value->>'value')::numeric)`
+              ? sql`min((${scalar})::numeric)`
               : config.operation === "maximum"
-                ? sql`max((rv.value->>'value')::numeric)`
+                ? sql`max((${scalar})::numeric)`
                 : sql`count(*)`
-      value = sql`(select to_jsonb(${aggregate}) from page related left join page_property_value rv on rv.page_id = related.id and rv.property_id = ${config.targetPropertyId}::uuid
-        where related.workspace_id = ${pagesTable.workspaceId} and related.is_archived = false
-        and ${pageScope(sql`related.id`, actor)} and related.id::text in (select jsonb_array_elements_text(case when jsonb_typeof(${linked}) = 'array' then ${linked} else '[]'::jsonb end))
-        ${config.operation === "count" || !config.operation ? sql`` : sql`and jsonb_typeof(rv.value->'value') = 'number'`})`
+      const db = getDatabase()
+      const linkedIds = db.select({ id: sql<string>`linked_page.id` }).from(
+        sql`jsonb_array_elements_text(case when jsonb_typeof(${linked}) = 'array' then ${linked} else '[]'::jsonb end) as linked_page(id)`,
+      )
+      const query = db.select({ value: sql`to_jsonb(${aggregate})` }).from(related)
+        .leftJoin(relatedValue, and(eq(relatedValue.pageId, related.id), eq(relatedValue.propertyId, config.targetPropertyId)))
+        .where(and(eq(related.workspaceId, pagesTable.workspaceId), eq(related.isArchived, false), pageScope(related.id, actor),
+          inArray(sql<string>`${related.id}::text`, linkedIds),
+          config.operation === "count" || !config.operation ? undefined : sql`jsonb_typeof(${relatedValue.value}->'value') = 'number'`,
+        ))
+      value = sql`(${query})`
     } else if (property.type === "created_time")
       value = sql`to_jsonb(${pagesTable.createdAt})`
     else if (property.type === "created_by")
@@ -333,8 +357,11 @@ export function rawCreatePropertyQuery(properties: Property[], actor: CrudActor)
       value = sql`to_jsonb(${pagesTable.updatedAt})`
     else if (property.type === "last_edited_by")
       value = sql`to_jsonb(${pagesTable.updatedById})`
-    else
-      value = sql`(select pv.value->'value' from page_property_value pv where pv.page_id = ${pagesTable.id} and pv.property_id = ${id}::uuid limit 1)`
+    else {
+      const propertyValue = getDatabase().select({ value: sql`${pagePropertyValuesTable.value}->'value'` })
+        .from(pagePropertyValuesTable).where(and(eq(pagePropertyValuesTable.pageId, pagesTable.id), eq(pagePropertyValuesTable.propertyId, id))).limit(1)
+      value = sql`(${propertyValue})`
+    }
     visiting.delete(id)
     const normalized = sql`coalesce(${value}, 'null'::jsonb)`
     cache.set(id, normalized)

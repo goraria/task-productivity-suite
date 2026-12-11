@@ -10,7 +10,7 @@ import {
 } from "@/database/crud"
 import { userTable } from "@/database/schema"
 import { authUserSchema } from "@/schemas/database"
-import { formatLocalUser } from "@/utils/formatter"
+import { formatLocalUser } from "@gorth-com/structure/utils/formatter"
 
 const repository = createCrudRepository(
   "user",

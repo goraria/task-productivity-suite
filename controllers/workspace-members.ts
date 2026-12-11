@@ -1,5 +1,4 @@
-import type { Context } from "hono"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { parsePagination, resolveActor } from "@/utils/controller"
 import {
   rawListWorkspaceMembers as listWorkspaceMembersServices,
@@ -8,7 +7,7 @@ import {
   rawUpdateWorkspaceMember as updateWorkspaceMemberServices,
   rawDeleteWorkspaceMember as deleteWorkspaceMemberServices,
 } from "@/models/workspace-member"
-export async function actListWorkspaceMembers(context: Context<ApiEnv>) {
+export async function actListWorkspaceMembers(context: Event) {
   try {
     return context.json(
       await listWorkspaceMembersServices(await resolveActor(context), {
@@ -21,7 +20,7 @@ export async function actListWorkspaceMembers(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetWorkspaceMember(context: Context<ApiEnv>) {
+export async function actGetWorkspaceMember(context: Event) {
   try {
     return context.json(
       {
@@ -36,7 +35,7 @@ export async function actGetWorkspaceMember(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateWorkspaceMember(context: Context<ApiEnv>) {
+export async function actCreateWorkspaceMember(context: Event) {
   try {
     return context.json(
       {
@@ -51,7 +50,7 @@ export async function actCreateWorkspaceMember(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateWorkspaceMember(context: Context<ApiEnv>) {
+export async function actUpdateWorkspaceMember(context: Event) {
   try {
     return context.json(
       {
@@ -67,7 +66,7 @@ export async function actUpdateWorkspaceMember(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteWorkspaceMember(context: Context<ApiEnv>) {
+export async function actDeleteWorkspaceMember(context: Event) {
   try {
     return context.json(
       {

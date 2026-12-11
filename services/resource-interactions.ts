@@ -5,8 +5,9 @@ import { CrudError, type CrudActor } from "@/database/crud"
 import { userTable } from "@/database/schema"
 import { rawListReadableResourcePages } from "@/models/page"
 import { rawGetAuthorizedResourcePage } from "@/services/resource-policy"
-import { oauthResourceAudience } from "@/utils/environment"
-import { fetcher, type FetcherOptions } from "@/utils/fetcher"
+import { resolvePlatformOrigin } from "@/services/platform-service"
+import { requester } from "@gorth-com/structure/utils/requester"
+import type { RequesterOptions } from "@gorth-com/structure/utils/interface"
 import {
   formatResourceComment,
   formatResourceFavorite,
@@ -23,22 +24,23 @@ import type {
 async function resourceRequest<T>(
   accessToken: string,
   path: string,
-  method: FetcherOptions["method"] = "GET",
+  method: RequesterOptions["method"] = "GET",
   body?: unknown,
   params?: Record<string, string | number>
 ) {
-  if (!oauthResourceAudience)
+  const resourceOrigin = await resolvePlatformOrigin("resource")
+  if (!resourceOrigin)
     throw new CrudError(
       503,
       "resource_unavailable",
       "Resource is not configured"
     )
   try {
-    const response = await fetcher<T>({
-      url: new URL(path, oauthResourceAudience),
+    const response = await requester<T>({
+      url: new URL(path, resourceOrigin),
       method,
       body,
-      params,
+      query: params,
       headers: {
         Authorization: "Bearer " + accessToken,
         Accept: "application/json",
@@ -46,7 +48,7 @@ async function resourceRequest<T>(
       cache: "no-store",
       redirect: "manual",
       timeout: 10000,
-      validateStatus: () => true,
+      acceptStatus: () => true,
     })
     if (response.status < 200 || response.status >= 300)
       throw new CrudError(

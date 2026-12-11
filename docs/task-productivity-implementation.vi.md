@@ -102,7 +102,7 @@ Task dùng một confidential client cho đăng nhập genericOAuth + PKCE và m
 
 | Caller                | Resource/audience                                            | Scope cần được admin cấp tại SSO |
 | --------------------- | ------------------------------------------------------------ | -------------------------------- |
-| Task backend          | Audience Task hiện tại (`NEXT_OAUTH_AUDIENCE`)               | `task:dispatch`                  |
+| Task backend          | Audience Task hiện tại (`NEXT_PUBLIC_APP_URL`)               | `task:dispatch`                  |
 | Task backend          | Origin Resource                                              | `task:resource:policy`           |
 | Task backend          | Origin Notify                                                | `task:notification:publish`      |
 | Task backend          | Origin Discovery                                             | `task:discovery:write`           |

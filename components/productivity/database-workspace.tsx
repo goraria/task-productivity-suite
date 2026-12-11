@@ -8,18 +8,7 @@ import { PropertyManager } from "@/components/productivity/property-manager"
 import { useServerDraft } from "@/hooks/use-server-draft"
 import { parsePropertyValue } from "@/schemas/productivity"
 import { useDatabaseRecords } from "@/queries/database-records"
-import {
-  CalendarDays,
-  Columns3,
-  Database as DatabaseIcon,
-  LayoutGrid,
-  List,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Table2,
-  Trash2,
-} from "@gorth-com/primitive/cores/lucide"
+import { Database as DatabaseIcon, MoreHorizontal, Plus, Search, Table2, Trash2 } from "@gorth-com/primitive/cores/lucide"
 import { Badge } from "@gorth-com/primitive/custom/badge"
 import { Button } from "@gorth-com/primitive/custom/button"
 import {
@@ -68,6 +57,8 @@ import {
   useUpdatePagePropertyValueMutation,
 } from "@/queries/productivity"
 import { formatRelativeDate } from "@/utils/formatter"
+import { databaseViewIcons as viewIcons } from "@/utils/renderer"
+
 
 interface DatabaseWorkspaceProps {
   databaseId: string
@@ -79,14 +70,6 @@ interface DatabaseCellProps {
   propertyValue?: PagePropertyValue
 }
 
-const viewIcons = {
-  table: Table2,
-  board: Columns3,
-  calendar: CalendarDays,
-  list: List,
-  gallery: LayoutGrid,
-  timeline: MoreHorizontal,
-} satisfies Record<DatabaseViewType, typeof Table2>
 
 function readPropertyValue(value: unknown) {
   if (value === null || value === undefined) return ""

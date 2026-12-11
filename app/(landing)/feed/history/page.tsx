@@ -14,7 +14,7 @@ import { Button } from "@gorth-com/primitive/custom/button"
 import { Input } from "@gorth-com/primitive/default/input"
 import { Card, CardContent } from "@gorth-com/primitive/default/card"
 import { FeedStatistic } from "@/components/primitive/statistic"
-import type { FeedStatisticProps } from "@/utils/interface"
+import type { FeedStatisticProps } from "@/modules/utils/interface"
 
 const historyGroups = [
   {

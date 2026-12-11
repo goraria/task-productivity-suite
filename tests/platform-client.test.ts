@@ -11,16 +11,11 @@ const fixture = vi.hoisted(() => ({
 vi.mock("@/utils/environment", () => ({
   authUrl: "https://auth.example.test",
   isProduction: true,
-  oauthAudience: "https://task-resource.example.test",
-  oauthResourceAudience: "https://resource.example.test",
-  oauthNotifyAudience: "https://notify.example.test",
-  oauthDiscoveryAudience: "https://discovery.example.test",
-  oauthMediaAudience: "https://media.example.test",
-  oauthInsightAudience: "https://insight.example.test",
+  appUrl: "https://task-resource.example.test",
   oauthClientId: "task-machine",
   oauthClientSecret: "fixture-secret",
 }))
-vi.mock("@/utils/fetcher", () => ({ fetcher: fixture.fetch }))
+vi.mock("@gorth-com/structure/utils/requester", () => ({ requester: fixture.fetch }))
 vi.mock("better-auth/oauth2", () => ({
   clientCredentialsTokenRequest: fixture.request,
 }))
@@ -172,3 +167,13 @@ it("uses Basic credentials with the registered logical Task audience", async () 
     })
   )
 })
+
+vi.mock("@/services/platform-service", () => ({
+  resolvePlatformOrigin: async (endpoint: string) => ({
+    resource: "https://resource.example.test",
+    notification: "https://notify.example.test",
+    discovery: "https://discovery.example.test",
+    media: "https://media.example.test",
+    insight: "https://insight.example.test",
+  } as Record<string, string>)[endpoint],
+}));

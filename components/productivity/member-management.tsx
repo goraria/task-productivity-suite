@@ -1,4 +1,6 @@
 "use client"
+
+import { InviteMemberForm, TransferOwnershipForm } from "@/components/form/workspace-membership"
 import { useWorkspace } from "@/providers/workspace"
 import { platformMutation, usePlatformQuery } from "@/queries/platform"
 import { Button } from "@gorth-com/primitive/custom/button"
@@ -8,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@gorth-com/primitive/default/card"
-import { Input } from "@gorth-com/primitive/default/input"
 import { useState } from "react"
 export interface WorkspaceDirectory {
   data: {
@@ -26,9 +27,6 @@ export function MemberManagement() {
   const invitations = usePlatformQuery<{
     data: { workspaceId: string; name: string; role: string }[]
   }>("/task/workspace/invitation")
-  const [email, setEmail] = useState("")
-  const [newOwner, setNewOwner] = useState("")
-  const [role, setRole] = useState("member")
   const [error, setError] = useState("")
   const attempt = async (operation: () => Promise<unknown>) => {
     setError("")
@@ -47,39 +45,17 @@ export function MemberManagement() {
       </CardHeader>
       <CardContent className="space-y-4">
         {directory.data?.data.canManage && (
-          <form
-            className="flex flex-wrap gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void attempt(async () => {
-                await platformMutation(
-                  `/task/workspace/${currentWorkspace!.id}/invitation`,
-                  { email, role }
-                )
-                setEmail("")
+          <InviteMemberForm
+            onInvite={async (value) => {
+              let saved = false
+              await attempt(async () => {
+                await platformMutation(`/task/workspace/${currentWorkspace!.id}/invitation`, value)
+                saved = true
                 await directory.refetch()
               })
+              return saved
             }}
-          >
-            <Input
-              required
-              type="email"
-              placeholder="Invite by email"
-              aria-label="Invite email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            <select
-              aria-label="Member role"
-              value={role}
-              onChange={(event) => setRole(event.target.value)}
-              className="h-9 rounded-md border bg-background px-3"
-            >
-              <option value="member">Member</option>
-              <option value="guest">Guest</option>
-            </select>
-            <Button type="submit">Invite</Button>
-          </form>
+          />
         )}
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -134,49 +110,18 @@ export function MemberManagement() {
           </div>
         ))}
         {currentWorkspace && currentWorkspace.ownerId === currentUser?.id ? (
-          <form
-            className="flex flex-wrap gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (
-                !window.confirm(
-                  "Transfer workspace ownership to this member? You will become an administrator."
-                )
-              )
-                return
-              void attempt(async () => {
-                await platformMutation(
-                  `/task/workspace/${currentWorkspace.id}/transfer`,
-                  { ownerId: newOwner }
-                )
+          <TransferOwnershipForm
+            members={(directory.data?.data.members ?? []).filter((member) =>
+              member.status === "active" && !["owner", "guest"].includes(member.role)
+            )}
+            onTransfer={async (ownerId) => {
+              if (!window.confirm("Transfer workspace ownership to this member? You will become an administrator.")) return
+              await attempt(async () => {
+                await platformMutation(`/task/workspace/${currentWorkspace.id}/transfer`, { ownerId })
                 window.location.reload()
               })
             }}
-          >
-            <select
-              required
-              aria-label="New workspace owner"
-              value={newOwner}
-              onChange={(event) => setNewOwner(event.target.value)}
-              className="h-9 rounded-md border bg-background px-3"
-            >
-              <option value="">Transfer ownership to…</option>
-              {directory.data?.data.members
-                .filter(
-                  (member) =>
-                    member.status === "active" &&
-                    !["owner", "guest"].includes(member.role)
-                )
-                .map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-            </select>
-            <Button type="submit" variant="outline" disabled={!newOwner}>
-              Transfer ownership
-            </Button>
-          </form>
+          />
         ) : (
           currentWorkspace && (
             <Button

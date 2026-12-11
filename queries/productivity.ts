@@ -18,11 +18,11 @@ import type {
   WorkspaceMember,
 } from "@/lib/productivity"
 import {
-  createMutationService,
-  createQueryService,
+  createMutation,
+  createQuery,
   defineMutation,
   defineQuery,
-} from "@/utils/caller"
+} from "@/utils/fetcher"
 
 export interface QueryScope {
   enabled?: boolean
@@ -62,14 +62,14 @@ interface CompositeResourceInput<TBody = never> {
 }
 
 function createListHook<TData>(resource: string) {
-  return createQueryService(
+  return createQuery(
     defineQuery<ApiListResponse<TData>, QueryScope>({
       queryKey: (scope) => [...productivityKeys.resource(resource), scope],
       query: (scope) => ({
         baseURL: null,
         url: `/internal/task/${resource}`,
         method: "GET",
-        params: {
+        query: {
           limit: 100,
           offset: 0,
           ...Object.fromEntries(
@@ -88,7 +88,7 @@ function createListHook<TData>(resource: string) {
 }
 
 function createItemHook<TData>(resource: string) {
-  return createQueryService(
+  return createQuery(
     defineQuery<TData, QueryScope & { id: string }>({
       queryKey: ({ id, subject }) => [
         ...productivityKeys.item(resource, id),
@@ -105,7 +105,7 @@ function createItemHook<TData>(resource: string) {
 }
 
 function createCreateHook<TData, TBody>(resource: string) {
-  return createMutationService(
+  return createMutation(
     defineMutation<TData, TBody>({
       query: (body) => ({
         baseURL: null,
@@ -126,7 +126,7 @@ function createCreateHook<TData, TBody>(resource: string) {
 }
 
 function createUpdateHook<TData, TBody>(resource: string) {
-  return createMutationService(
+  return createMutation(
     defineMutation<TData, UpdateResourceInput<TBody>>({
       query: ({ id, body }) => ({
         baseURL: null,
@@ -147,7 +147,7 @@ function createUpdateHook<TData, TBody>(resource: string) {
 }
 
 function createDeleteHook<TData>(resource: string) {
-  return createMutationService(
+  return createMutation(
     defineMutation<TData, string>({
       query: (id) => ({
         baseURL: null,
@@ -180,7 +180,7 @@ const pagePropertyValuesListHook = createListHook<PagePropertyValue>(
 )
 const databaseViewsListHook = createListHook<DatabaseView>("database-view")
 const permissionsListHook = createListHook<Permission>("permission")
-const commentsListHook = createQueryService(
+const commentsListHook = createQuery(
   defineQuery<ApiListResponse<Comment>, QueryScope & { pageId: string }>({
     queryKey: ({ pageId, subject }) => [
       ...productivityKeys.resource("comment"),
@@ -191,7 +191,7 @@ const commentsListHook = createQueryService(
       url: "/internal/task/comment",
       baseURL: null,
       method: "GET",
-      params: { pageId },
+      query: { pageId },
       unwrapData: false,
     }),
     queryOptions: ({ pageId, subject }) => ({
@@ -256,7 +256,7 @@ const createPagePropertyValueHook = createCreateHook<
   PagePropertyValue,
   Pick<PagePropertyValue, "workspaceId" | "pageId" | "propertyId" | "value">
 >("page-property-value")
-const updatePagePropertyValueHook = createMutationService(
+const updatePagePropertyValueHook = createMutation(
   defineMutation<
     PagePropertyValue,
     CompositeResourceInput<Pick<PagePropertyValue, "value">>
@@ -277,13 +277,13 @@ const createCommentHook = createCreateHook<
   Comment,
   Pick<Comment, "workspaceId" | "pageId" | "content"> & Partial<Comment>
 >("comment")
-const deleteCommentHook = createMutationService(
+const deleteCommentHook = createMutation(
   defineMutation<{ id: string }, { id: string; pageId: string }>({
     query: ({ id, pageId }) => ({
       url: "/internal/task/comment/" + id,
       baseURL: null,
       method: "DELETE",
-      params: { pageId },
+      query: { pageId },
     }),
     invalidates: [productivityKeys.resource("comment")],
   })
@@ -299,7 +299,7 @@ const createPermissionHook = createCreateHook<
     Pick<Permission, "workspaceId" | "subjectType" | "level">
 >("permission")
 
-const createFavoriteHook = createMutationService(
+const createFavoriteHook = createMutation(
   defineMutation<
     Favorite,
     Pick<Favorite, "workspaceId" | "pageId" | "position">
@@ -313,7 +313,7 @@ const createFavoriteHook = createMutationService(
     invalidates: [productivityKeys.resource("favorite")],
   })
 )
-const deleteFavoriteHook = createMutationService(
+const deleteFavoriteHook = createMutation(
   defineMutation<Favorite, CompositeResourceInput>({
     query: ({ firstId, secondId }) => ({
       baseURL: null,

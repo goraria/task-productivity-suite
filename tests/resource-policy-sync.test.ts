@@ -1,32 +1,26 @@
-import { resourcePolicyGrantsQuery } from "@/schemas/resource-policy-sync"
-import { rawDispatchResourcePolicy } from "@/models/resource-policy-outbox"
-import type { SQL } from "drizzle-orm"
-import { PgDialect } from "drizzle-orm/pg-core"
+import { rawDispatchResourcePolicy, rawResourcePolicyGrants } from "@/models/resource-policy-outbox"
+import type { Query } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/postgres-js"
 import { beforeEach, expect, it, vi } from "vitest"
 const fixture = vi.hoisted(() => ({
   execute: vi.fn(),
   transaction: vi.fn(),
-  fetcher: vi.fn(),
+  caller: vi.fn(),
   token: vi.fn(),
   origin: "https://resource.example.test",
   grants: [] as { pageId: string; subject: string; comment: boolean }[],
+  database: undefined as ReturnType<typeof drizzle.mock> | undefined,
 }))
 vi.mock("@/database", () => ({
-  getDatabase: () => ({
-    execute: fixture.execute,
-    transaction: fixture.transaction,
-  }),
+  getDatabase: () => fixture.database,
 }))
-vi.mock("@/utils/environment", () => ({
-  get oauthResourceAudience() {
-    return fixture.origin
-  },
+vi.mock("@/services/platform-service", () => ({
+  resolvePlatformOrigin: async () => fixture.origin || undefined,
 }))
-vi.mock("@/utils/fetcher", () => ({ fetcher: fixture.fetcher }))
+vi.mock("@gorth-com/structure/utils/requester", () => ({ requester: fixture.caller }))
 vi.mock("@/services/platform-client", () => ({
   rawGetBackendAccessToken: fixture.token,
 }))
-const dialect = new PgDialect()
 beforeEach(() => {
   vi.resetAllMocks()
   fixture.token.mockResolvedValue("native-machine-token")
@@ -39,24 +33,22 @@ beforeEach(() => {
     },
   ]
   fixture.execute.mockResolvedValue([{ id: "task" }])
+  fixture.database = drizzle.mock()
+  const database = fixture.database
+  vi.spyOn(database._.session, "prepareQuery").mockImplementation((query) =>
+    ({ execute: () => fixture.execute(query) }) as ReturnType<typeof database._.session.prepareQuery>)
   fixture.transaction.mockImplementation(
-    async (operation) =>
-      await operation({
-        select: () => ({
-          from: async () => [
-            {
-              epoch: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-              revision: 5n,
-            },
-          ],
-        }),
-        execute: async (query: SQL) =>
-          dialect.sqlToQuery(query).sql.includes("extract(epoch")
-            ? [{ issuedAt: String(Date.now()) }]
-            : fixture.grants,
-      })
+    async (operation) => {
+      const transaction = drizzle.mock()
+      vi.spyOn(transaction._.session, "prepareQuery").mockImplementation((query) =>
+        ({ execute: async () => query.sql.includes("extract(epoch")
+          ? [{ epoch: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", revision: 5n, issuedAt: String(Date.now()) }]
+          : fixture.grants }) as ReturnType<typeof transaction._.session.prepareQuery>)
+      return await operation(transaction)
+    }
   )
-  fixture.fetcher.mockResolvedValue({ status: 200, data: { accepted: true } })
+  vi.spyOn(database, "transaction").mockImplementation(fixture.transaction)
+  fixture.caller.mockResolvedValue({ status: 200, data: { accepted: true } })
 })
 it("captures one consistent snapshot, uses OAuth and ACKs only after delivery", async () => {
   expect(await rawDispatchResourcePolicy()).toEqual({
@@ -67,7 +59,7 @@ it("captures one consistent snapshot, uses OAuth and ACKs only after delivery", 
     isolationLevel: "repeatable read",
     accessMode: "read only",
   })
-  const input = fixture.fetcher.mock.calls[0]![0]
+  const input = fixture.caller.mock.calls[0]![0]
   expect(input.url.href).toBe(
     "https://resource.example.test/resource/policy/task/snapshot"
   )
@@ -80,13 +72,15 @@ it("captures one consistent snapshot, uses OAuth and ACKs only after delivery", 
   })
   expect(event.expiresAt - event.issuedAt).toBe(120_000)
   expect(input.headers.Authorization).toBe("Bearer native-machine-token")
-  expect(fixture.token).toHaveBeenCalledWith("resource")
+  expect(fixture.token).toHaveBeenCalledWith("resource", fixture.origin)
   expect(input.redirect).toBe("error")
-  const claim = dialect.sqlToQuery(fixture.execute.mock.calls[0]![0])
-  const ack = dialect.sqlToQuery(fixture.execute.mock.calls[1]![0])
-  expect(claim.sql).toContain("dispatch_until <= clock_timestamp()")
-  expect(ack.sql).toContain("greatest(delivered_revision")
-  expect(ack.params).toContain(claim.params[0]) // Same ownership fence.
+  const claim = fixture.execute.mock.calls[0]![0] as Query
+  const ack = fixture.execute.mock.calls[1]![0] as Query
+  expect(claim.sql).toContain('"dispatch_until" <= clock_timestamp()')
+  expect(ack.sql).toContain('greatest("resource_policy_outbox"."delivered_revision"')
+  const lease = claim.params.find((param) => typeof param === "string" && /^[\da-f-]{36}$/i.test(param))
+  expect(lease).toBeTypeOf("string")
+  expect(ack.params).toContain(lease)
 })
 it("coalesces concurrent workers with a durable DB lease", async () => {
   fixture.execute.mockResolvedValueOnce([])
@@ -94,28 +88,29 @@ it("coalesces concurrent workers with a durable DB lease", async () => {
     dispatched: false,
     busy: true,
   })
-  expect(fixture.fetcher).not.toHaveBeenCalled()
+  expect(fixture.caller).not.toHaveBeenCalled()
   expect(fixture.transaction).not.toHaveBeenCalled()
 })
 it("keeps changes pending on failed/lost delivery and successfully retries with a fresh snapshot", async () => {
-  fixture.fetcher.mockRejectedValueOnce(
+  fixture.caller.mockRejectedValueOnce(
     new Error("Private provider diagnostic")
   )
   await expect(rawDispatchResourcePolicy()).rejects.toMatchObject({
     code: "policy_delivery_failed",
   })
-  const failed = dialect.sqlToQuery(fixture.execute.mock.calls[1]![0])
+  const failed = fixture.execute.mock.calls[1]![0] as Query
   expect(failed.sql).not.toContain("delivered_revision")
-  expect(failed.sql).toContain("last_error = 'policy_delivery_failed'")
+  expect(failed.sql).toMatch(/"last_error" = \$\d+/)
+  expect(failed.params).toContain("policy_delivery_failed")
   await expect(rawDispatchResourcePolicy()).resolves.toMatchObject({
     dispatched: true,
   })
-  expect(fixture.fetcher).toHaveBeenCalledTimes(2)
+  expect(fixture.caller).toHaveBeenCalledTimes(2)
 })
 it("sends empty snapshots to remove every prior grant", async () => {
   fixture.grants = []
   await rawDispatchResourcePolicy()
-  expect(JSON.parse(fixture.fetcher.mock.calls[0]![0].body).grants).toEqual([])
+  expect(JSON.parse(fixture.caller.mock.calls[0]![0].body).grants).toEqual([])
 })
 
 it("reports missing/uninitialized outbox instead of a misleading busy worker", async () => {
@@ -123,14 +118,14 @@ it("reports missing/uninitialized outbox instead of a misleading busy worker", a
   await expect(rawDispatchResourcePolicy()).rejects.toMatchObject({
     code: "policy_outbox_unavailable",
   })
-  expect(fixture.fetcher).not.toHaveBeenCalled()
+  expect(fixture.caller).not.toHaveBeenCalled()
 })
 it("never silently truncates a snapshot at the capacity limit", async () => {
   fixture.grants = Array.from({ length: 20_001 }, () => fixture.grants[0]!)
   await expect(rawDispatchResourcePolicy()).rejects.toMatchObject({
     code: "policy_delivery_failed",
   })
-  expect(fixture.fetcher).not.toHaveBeenCalled()
+  expect(fixture.caller).not.toHaveBeenCalled()
 })
 it("requires a fixed trusted Resource origin before requesting a native grant", async () => {
   fixture.origin = ""
@@ -149,23 +144,24 @@ it("does not ACK if OAuth issuance fails", async () => {
   await expect(rawDispatchResourcePolicy()).rejects.toMatchObject({
     code: "policy_delivery_failed",
   })
-  expect(fixture.fetcher).not.toHaveBeenCalled()
+  expect(fixture.caller).not.toHaveBeenCalled()
 })
 it("selects effective grants from Task ACLs, with status/archive checks and SSO-sub binding", () => {
-  const query = dialect.sqlToQuery(resourcePolicyGrantsQuery).sql
+  const { sql: query, params } = rawResourcePolicyGrants(drizzle.mock()).toSQL()
   for (const fragment of [
-    "u.external_user_id",
-    "p.is_archived = false",
-    "u.deleted_at is null",
-    "u.ban_expires",
-    "w.owner_id = u.id",
-    "m.status = 'active'",
-    "m.role in ('owner','admin')",
-    "m.role = 'member'",
-    "with recursive ancestors",
-    "policy_page.id = p.id",
-    "g.subject_type = 'user'",
-    "g.level when 'full_access' then 4 when 'edit' then 3 when 'comment' then 2",
+    '"user"."external_user_id"',
+    '"page"."is_archived" =',
+    '"user"."deleted_at" is null',
+    '"user"."ban_expires"',
+    '"policy_workspace"."owner_id" = "user"."id"',
+    '"policy_member"."status" =',
+    '"policy_member"."role" in (\'owner\',\'admin\')',
+    '"policy_member"."role" = \'member\'',
+    "with recursive policy_ancestors",
+    '"policy_page"."id" = "page"."id"',
+    '"policy_grant"."subject_type" =',
+    '"level" when \'full_access\' then 4 when \'edit\' then 3 when \'comment\' then 2',
   ])
     expect(query).toContain(fragment)
+  expect(params).toEqual(expect.arrayContaining(["active", "user", false]))
 })

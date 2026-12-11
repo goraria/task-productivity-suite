@@ -6,10 +6,7 @@ import {
   Clock3,
   Database as DatabaseIcon,
   FileText,
-  FolderKanban,
   Plus,
-  Star,
-  Users,
 } from "@gorth-com/primitive/cores/lucide"
 import { Badge } from "@gorth-com/primitive/custom/badge"
 import { Button } from "@gorth-com/primitive/custom/button"
@@ -39,6 +36,7 @@ import {
   useWorkspaceMembersQuery,
 } from "@/queries/productivity"
 import { formatRelativeDate, slugify } from "@/utils/formatter"
+import { workspaceDashboardStats } from "@/utils/renderer"
 
 export function WorkspaceDashboard() {
   const router = useRouter()
@@ -176,12 +174,12 @@ export function WorkspaceDashboard() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Pages", value: pageCount, icon: FileText },
-          { label: "Databases", value: databaseCount, icon: FolderKanban },
-          { label: "Members", value: members.length, icon: Users },
-          { label: "Saved pages loaded", value: favorites.length, icon: Star },
-        ].map((stat) => (
+        {workspaceDashboardStats({
+          pageCount,
+          databaseCount,
+          memberCount: members.length,
+          favoriteCount: favorites.length,
+        }).map((stat) => (
           <Card key={stat.label}>
             <CardContent className="flex items-center justify-between p-5">
               <div>

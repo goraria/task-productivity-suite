@@ -2,7 +2,7 @@
 import { useAuth } from "@/hooks/use-auth"
 import type { ApiListResponse, Block } from "@/lib/productivity"
 import { productivityKeys } from "@/queries/productivity"
-import { caller } from "@/utils/caller"
+import { fetcher } from "@/utils/fetcher"
 import { useInfiniteQuery } from "@gorth-com/primitive/cores/tanstack/query"
 export function useDocumentBlocks(pageId: string) {
   const subject = useAuth().account?.id
@@ -10,10 +10,10 @@ export function useDocumentBlocks(pageId: string) {
     queryKey: [...productivityKeys.resource("block"), { pageId, subject }],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      caller<ApiListResponse<Block>>({
+      fetcher<ApiListResponse<Block>>({
         url: "/internal/task/block",
         method: "GET",
-        params: {
+        query: {
           pageId,
           limit: 100,
           offset: pageParam,

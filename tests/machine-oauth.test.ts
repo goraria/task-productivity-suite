@@ -6,7 +6,6 @@ import {
 } from "@gorth-com/structure/cores/jose"
 vi.mock("@/utils/environment", () => ({
   appUrl: "https://machine-service.example.test",
-  oauthAudience: "https://machine-service.example.test",
   authUrl: "https://machine-auth.example.test",
   isProduction: true,
 }))

@@ -9,10 +9,9 @@ import {
 } from "@/schemas/work-management"
 import * as services from "@/models/work-item"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { z } from "@gorth-com/structure/cores/zod"
-import type { Context } from "hono"
-export async function actListIssues(c: Context<ApiEnv>) {
+export async function actListIssues(c: Event) {
   const q = listQuerySchema
     .extend({ status: z.enum(issueStatuses).optional() })
     .parse(c.req.query())
@@ -27,7 +26,7 @@ export async function actListIssues(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actCreateIssue(c: Context<ApiEnv>) {
+export async function actCreateIssue(c: Event) {
   return c.json(
     {
       data: await services.rawCreateIssue(
@@ -38,7 +37,7 @@ export async function actCreateIssue(c: Context<ApiEnv>) {
     201
   )
 }
-export async function actUpdateIssue(c: Context<ApiEnv>) {
+export async function actUpdateIssue(c: Event) {
   return c.json(
     {
       data: await services.rawUpdateIssue(
@@ -50,7 +49,7 @@ export async function actUpdateIssue(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actAddDependency(c: Context<ApiEnv>) {
+export async function actAddDependency(c: Event) {
   return c.json(
     {
       data: await services.rawAddDependency(
@@ -62,7 +61,7 @@ export async function actAddDependency(c: Context<ApiEnv>) {
     201
   )
 }
-export async function actListSprints(c: Context<ApiEnv>) {
+export async function actListSprints(c: Event) {
   return c.json(
     {
       data: await services.rawListSprints(
@@ -73,7 +72,7 @@ export async function actListSprints(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actCreateSprint(c: Context<ApiEnv>) {
+export async function actCreateSprint(c: Event) {
   return c.json(
     {
       data: await services.rawCreateSprint(
@@ -84,7 +83,7 @@ export async function actCreateSprint(c: Context<ApiEnv>) {
     201
   )
 }
-export async function actTransitionSprint(c: Context<ApiEnv>) {
+export async function actTransitionSprint(c: Event) {
   return c.json(
     {
       data: await services.rawTransitionSprint(
@@ -96,7 +95,7 @@ export async function actTransitionSprint(c: Context<ApiEnv>) {
     200
   )
 }
-export async function actWorkReport(c: Context<ApiEnv>) {
+export async function actWorkReport(c: Event) {
   return c.json(
     {
       data: await services.rawWorkReport(
@@ -108,7 +107,7 @@ export async function actWorkReport(c: Context<ApiEnv>) {
   )
 }
 
-export async function actListDependencies(context: Context<ApiEnv>) {
+export async function actListDependencies(context: Event) {
   return context.json(
     {
       data: await services.rawListDependencies(
@@ -119,7 +118,7 @@ export async function actListDependencies(context: Context<ApiEnv>) {
     200
   )
 }
-export async function actRemoveDependency(context: Context<ApiEnv>) {
+export async function actRemoveDependency(context: Event) {
   return context.json(
     {
       data: await services.rawRemoveDependency(

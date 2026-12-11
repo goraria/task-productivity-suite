@@ -7,9 +7,8 @@ import {
   rawUpdateDatabase as updateDatabaseServices,
 } from "@/models/database"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
-import type { Context } from "hono"
-export async function actListDatabases(context: Context<ApiEnv>) {
+import type { Event } from "@/modules/utils/interface"
+export async function actListDatabases(context: Event) {
   try {
     return context.json(
       await listDatabasesServices(
@@ -22,7 +21,7 @@ export async function actListDatabases(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actGetDatabase(context: Context<ApiEnv>) {
+export async function actGetDatabase(context: Event) {
   try {
     return context.json(
       {
@@ -37,7 +36,7 @@ export async function actGetDatabase(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actCreateDatabase(context: Context<ApiEnv>) {
+export async function actCreateDatabase(context: Event) {
   try {
     return context.json(
       {
@@ -52,7 +51,7 @@ export async function actCreateDatabase(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actUpdateDatabase(context: Context<ApiEnv>) {
+export async function actUpdateDatabase(context: Event) {
   try {
     return context.json(
       {
@@ -68,7 +67,7 @@ export async function actUpdateDatabase(context: Context<ApiEnv>) {
     throw error
   }
 }
-export async function actDeleteDatabase(context: Context<ApiEnv>) {
+export async function actDeleteDatabase(context: Event) {
   try {
     return context.json(
       {

@@ -13,12 +13,8 @@ import {
   TooltipTrigger,
 } from "@/components/primitive/default"
 import { cn } from "@gorth-com/primitive/cores/cn"
-import type {
-  Channel,
-  MetadataPosition,
-  Video,
-  VideoProps,
-} from "@/utils/interface"
+import type { Channel, MetadataPosition } from "@/modules/utils/interface"
+import type { Video, VideoProps } from "@/utils/interface"
 
 interface VideoDetailProps {
   channel: Channel

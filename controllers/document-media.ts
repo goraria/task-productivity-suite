@@ -6,10 +6,9 @@ import {
 import * as services from "@/models/file"
 import { rawReadAppCredentials } from "@/models/session"
 import { resolveActor } from "@/utils/controller"
-import type { ApiEnv } from "@/utils/interface"
+import type { Event } from "@/modules/utils/interface"
 import { z } from "@gorth-com/structure/cores/zod"
-import type { Context } from "hono"
-async function delegatedToken(context: Context<ApiEnv>) {
+async function delegatedToken(context: Event) {
   const bearer = context.req.header("authorization")
   if (bearer?.startsWith("Bearer ")) return bearer.slice(7)
   const grant = await rawReadAppCredentials(context.req.raw.headers)
@@ -21,7 +20,7 @@ async function delegatedToken(context: Context<ApiEnv>) {
     )
   return grant.credentials.accessToken
 }
-export async function actCreateDocumentUpload(context: Context<ApiEnv>) {
+export async function actCreateDocumentUpload(context: Event) {
   return context.json(
     {
       data: await services.rawCreateDocumentUpload(
@@ -34,7 +33,7 @@ export async function actCreateDocumentUpload(context: Context<ApiEnv>) {
     201
   )
 }
-export async function actAttachDocumentAsset(context: Context<ApiEnv>) {
+export async function actAttachDocumentAsset(context: Event) {
   return context.json(
     {
       data: await services.rawAttachDocumentAsset(
@@ -47,7 +46,7 @@ export async function actAttachDocumentAsset(context: Context<ApiEnv>) {
     201
   )
 }
-export async function actGetDocumentAssetUrl(context: Context<ApiEnv>) {
+export async function actGetDocumentAssetUrl(context: Event) {
   const result = await services.rawGetDocumentAssetUrl(
     await resolveActor(context),
     z.uuid().parse(context.req.param("id")),
