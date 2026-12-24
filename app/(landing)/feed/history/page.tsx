@@ -90,7 +90,7 @@ export default function HistoryPage() {
       title: "Watched this week",
       description: `${watchedThisWeek} videos`,
       icon: Clock3,
-      color: "primary-2",
+      color: "second",
     },
     {
       title: "In progress",

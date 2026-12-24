@@ -34,6 +34,7 @@ async function token(override: Record<string, unknown> = {}, typ = "at+jwt") {
     iss: "https://machine-auth.example.test/auth",
     aud: "https://machine-service.example.test",
     sub: "existing-confidential-client",
+    azp: "existing-confidential-client",
     client_id: "existing-confidential-client",
     scope: "task:dispatch",
     iat: now,
@@ -66,6 +67,7 @@ it("does not require copying the existing client ID into receiver env", async ()
     await verifyBackendRequest(
       request(
         await token({
+          azp: "rotated-existing-client",
           client_id: "rotated-existing-client",
           sub: "rotated-existing-client",
         })

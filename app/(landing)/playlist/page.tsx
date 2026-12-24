@@ -330,7 +330,7 @@ export default async function PlaylistsPage({
                     #{index + 1} in {selectedPlaylist.title}
                   </p>
                   {item.unavailable ? (
-                    <Badge variant="warning">Unavailable</Badge>
+                    <Badge variant="label" intent="warning">Unavailable</Badge>
                   ) : item.watched ? (
                     <Badge variant="secondary">Watched</Badge>
                   ) : null}

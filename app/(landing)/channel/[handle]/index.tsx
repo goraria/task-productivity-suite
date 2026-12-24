@@ -8,7 +8,6 @@ import { Badge } from "@gorth-com/primitive/default/badge"
 import {
   Avatar,
   AvatarFallback,
-  AvatarImage,
 } from "@gorth-com/primitive/custom/avatar"
 import { Button } from "@gorth-com/primitive/custom/button"
 import {
@@ -31,7 +30,6 @@ import {
   Bell,
 } from "@gorth-com/primitive/cores/lucide"
 import Background from "@gorth-com/primitive/assets/background/profile-banner.png"
-import Waddles from "@gorth-com/primitive/assets/avatar/waddles.jpeg"
 import { cn } from "@gorth-com/primitive/cores/cn"
 import { channelTabs } from "@/utils/renderer"
 
@@ -116,13 +114,6 @@ export default function ProfilePage() {
         <div className="px-6 pb-6 pt-4">
           <div className="flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:text-left">
             <Avatar className="-mt-16 size-32 rounded-xl border-4 border-background bg-background shadow-lg">
-              <AvatarImage
-                src={Waddles.src}
-                alt={channelProfile.name}
-                width={128}
-                height={128}
-                className="size-full rounded-lg object-cover"
-              />
               <AvatarFallback className="rounded-lg text-2xl font-bold">
                 W
               </AvatarFallback>
@@ -407,7 +398,6 @@ export default function ProfilePage() {
           <Card className="border-border/40 bg-card/45 backdrop-blur-xs p-6">
             <div className="flex gap-3">
               <Avatar className="size-10">
-                <AvatarImage src={Waddles.src} />
                 <AvatarFallback>W</AvatarFallback>
               </Avatar>
               <div>

@@ -72,7 +72,7 @@ export default function DownloadsPage() {
       title: "Downloaded videos",
       description: `${downloads.length} items`,
       icon: Download,
-      color: "primary-2",
+      color: "second",
     },
     {
       title: "Storage used",

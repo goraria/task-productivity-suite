@@ -388,11 +388,11 @@ export interface FeedStatisticProps {
     | "warning"
     | "info"
     | "success"
-    | "primary-1"
-    | "primary-2"
-    | "primary-3"
-    | "primary-4"
-    | "primary-5"
+    | "first"
+    | "second"
+    | "third"
+    | "fourth"
+    | "fifth"
 }
 
 export interface User {
@@ -440,5 +440,5 @@ export interface AppSessionCredentials {
     | "banExpires"
     | "deletedAt"
   >
-  credentials: { accessToken: string }
+  credentials: { accessToken: string; audiences: string[] }
 }

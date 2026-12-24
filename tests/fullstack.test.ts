@@ -93,7 +93,7 @@ it("rejects foreign-origin cookie mutations before forwarding", async () => {
 })
 it("forwards the backend access token, strips upstream cookies and stops after logout", async () => {
   fixture.credentials.mockResolvedValue({
-    credentials: { accessToken: "backend-access-token" },
+    credentials: { accessToken: "backend-access-token", audiences: ["http://localhost:5054"] },
   })
   fixture.forward.mockImplementation(async () =>
     Response.json(
