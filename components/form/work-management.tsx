@@ -1,5 +1,11 @@
 "use client"
 
+import { DateRangePickerInput } from "@/components/shared/date-picker"
+import {
+  Field,
+  FieldLabel,
+  FieldError,
+} from "@gorth-com/primitive/custom/field"
 import { useId } from "react"
 import { useForm, useStore } from "@gorth-com/primitive/cores/tanstack/form"
 import { Button } from "@gorth-com/primitive/custom/button"
@@ -157,29 +163,55 @@ export function SprintForm({
         void form.handleSubmit()
       }}
     >
-      <div className="grid items-end gap-4 md:grid-cols-[2fr_1fr_1fr_auto]">
-        {(
-          [
-            { name: "name", label: "Sprint name", type: "text" },
-            { name: "startsAt", label: "Sprint start", type: "date" },
-            { name: "endsAt", label: "Sprint end", type: "date" },
-          ] as const
-        ).map(({ name, label, type }) => (
-          <form.Field key={name} name={name}>
-            {(field) => (
-              <TaskTextField
-                id={id + field.name}
-                name={field.name}
-                label={label}
-                type={type}
-                value={field.state.value}
-                errors={field.state.meta.errors}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-            )}
-          </form.Field>
-        ))}
+      <div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto]">
+        <form.Field name="name">
+          {(field) => (
+            <TaskTextField
+              id={id + field.name}
+              name={field.name}
+              label="Sprint name"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+            />
+          )}
+        </form.Field>
+        <form.Field name="startsAt">
+          {(start) => (
+            <form.Field name="endsAt">
+              {(end) => {
+                const errors = [start, end].flatMap(({ state: { meta } }) =>
+                  meta.isBlurred || meta.errorMap.onSubmit !== undefined
+                    ? meta.errors
+                    : [],
+                )
+                return (
+                  <Field data-invalid={!!errors.length}>
+                    <FieldLabel htmlFor={id + "-dates"}>
+                      Sprint start – Sprint end
+                    </FieldLabel>
+                    <DateRangePickerInput
+                      id={id + "-dates"}
+                      from={start.state.value}
+                      to={end.state.value}
+                      invalid={!!errors.length}
+                      onValueChange={(from, to) => {
+                        start.handleChange(from)
+                        end.handleChange(to)
+                      }}
+                      onBlur={() => {
+                        start.handleBlur()
+                        end.handleBlur()
+                      }}
+                    />
+                    {errors.length ? <FieldError errors={errors} /> : null}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          )}
+        </form.Field>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
             <Button type="submit" disabled={submitting}>

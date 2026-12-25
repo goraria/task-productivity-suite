@@ -1,5 +1,6 @@
 "use client"
 
+import { DatePickerInput } from "@/components/shared/date-picker"
 import {
   DateDatabaseView,
   ListDatabaseView,
@@ -252,18 +253,24 @@ function DatabaseCell({ page, property, propertyValue }: DatabaseCellProps) {
         ))}
       </select>
     )
+  } else if (property.type === "date") {
+    input = (
+      <DatePickerInput
+        value={value}
+        readOnly={readOnly}
+        aria-label={property.name}
+        onValueChange={(next) => {
+          setValue(next)
+          if (!readOnly) void persist(next)
+        }}
+      />
+    )
   } else
     input = (
       <Input
         value={value}
         readOnly={readOnly}
-        type={
-          property.type === "date"
-            ? "date"
-            : property.type === "number"
-              ? "number"
-              : "text"
-        }
+        type={property.type === "number" ? "number" : "text"}
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => {
           if (!readOnly) void persist(value)

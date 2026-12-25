@@ -1,4 +1,5 @@
 "use client"
+import { DatePickerInput } from "@/components/shared/date-picker"
 import { DependencyForm, IssueForm, SprintForm } from "@/components/form/work-management"
 import type { WorkspaceDirectory } from "@/components/productivity/member-management"
 import { useWorkspace } from "@/providers/workspace"
@@ -203,19 +204,18 @@ export function WorkManagement() {
       id: "due",
       header: "Due",
       cell: ({ row }: { row: { original: Issue } }) => (
-        <Input
-          type="date"
+        <DatePickerInput
           aria-label={`Due date of ${row.original.title}`}
           key={`${row.original.pageId}-${row.original.version}`}
-          defaultValue={row.original.dueAt?.slice(0, 10) ?? ""}
-          onBlur={(event) => {
-            const dueAt = event.target.value
-              ? new Date(`${event.target.value}T00:00:00Z`).toISOString()
+          value={row.original.dueAt?.slice(0, 10) ?? ""}
+          onValueChange={(next) => {
+            const dueAt = next
+              ? new Date(`${next}T00:00:00Z`).toISOString()
               : null
             if (dueAt !== row.original.dueAt)
               void change(row.original, { dueAt })
           }}
-          className="w-40"
+          className="w-52"
         />
       ),
     },

@@ -2,6 +2,7 @@
 
 import { NavUser } from "@gorth-com/primitive/dashboard/nav-user"
 import { tertiary } from "@/utils/settings-navigation"
+import { workspaceTools } from "@/utils/workspace-navigation"
 import { AppBrand } from "@/components/app-brand"
 import { appGlobal } from "@/utils/constant"
 import {
@@ -14,7 +15,6 @@ import {
   Settings,
   Star,
 } from "@gorth-com/primitive/cores/lucide"
-import { Button } from "@gorth-com/primitive/custom/button"
 import {
   CommandDialog,
   CommandEmpty,
@@ -203,6 +203,7 @@ export function WorkspaceSidebar() {
                 </SidebarMenuItem>
                 {[
                   { href: "/issue", title: "Issues and sprints" },
+                  ...workspaceTools,
                   { href: "/inbox", title: "Inbox" },
                   { href: "/search", title: "Search documents" },
                   { href: "/billing", title: "Plans and billing" },
@@ -213,7 +214,7 @@ export function WorkspaceSidebar() {
                       render={<Link href={item.href} />}
                       isActive={pathname === item.href}
                     >
-                      <FileText className="size-4" />
+                      {"icon" in item ? <item.icon /> : <FileText className="size-4" />}
                       <span>{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

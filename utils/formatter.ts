@@ -1,5 +1,10 @@
 import { formatApiPath as formatApiPathForDomains } from "@gorth-com/structure/utils/formatter"
-import type { ApiErrorPayload, AuthUser, CallerMethod, CallerToastConfig, EndpointFetchArgs } from "@/modules/utils/interface"
+
+const invoiceCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
+
+export function formatInvoiceCurrency(value: number) {
+  return invoiceCurrency.format(Number.isFinite(value) ? value : 0)
+}
 
 export function getInitials(value: string, limit = 2) {
   return value

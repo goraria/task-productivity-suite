@@ -2,6 +2,7 @@
 
 import { NavUser } from "@gorth-com/primitive/dashboard/nav-user"
 import { tertiary } from "@/utils/settings-navigation"
+import { workspaceTools } from "@/utils/workspace-navigation"
 import { AppBrand } from "@/components/app-brand"
 import { Bell, Search } from "@gorth-com/primitive/cores/lucide"
 import { Button } from "@gorth-com/primitive/custom/button"
@@ -23,6 +24,7 @@ export function WorkspaceHeader() {
   const title =
     page?.title ??
     database?.title ??
+    workspaceTools.find((item) => item.href === pathname)?.title ??
     {
       "/workspace": "Workspace settings",
       "/issue": "Issues and sprints",
